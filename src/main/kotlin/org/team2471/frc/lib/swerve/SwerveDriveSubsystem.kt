@@ -391,10 +391,11 @@ abstract class SwerveDriveSubsystem(
                 modules.forEach {
                     if (it.steerMotor.isConnected && it.encoder.isConnected) {
                         // Set steer motor to encoder position if it is not already there.
-                        val encoderPosition = it.encoder.position.value
-                        if ((it.steerMotor.position.value - encoderPosition).wrap().absoluteValue() > 0.5.degrees ) {
-                            println("steer motor position: ${it.steerMotor.position.value}")
-                            println("encoder position: ${it.encoder.position}")
+                        val encoderPosition = it.encoder.absolutePosition.value
+                        val steerPosition = it.steerMotor.position.value
+                        if ((steerPosition - encoderPosition).wrap().absoluteValue() > 0.5.degrees ) {
+                            println("steer motor position: ${steerPosition.asDegrees}")
+                            println("encoder position: ${encoderPosition.asDegrees}")
                             it.steerMotor.setPosition(encoderPosition)
                         }
                     }
@@ -455,7 +456,7 @@ abstract class SwerveDriveSubsystem(
         offsets.forEachIndexed { i, offset ->
             Preferences.setDouble("Module $i Offset", offset.asDegrees)
         }
-    }
+    }.apply { addRequirements(this@SwerveDriveSubsystem) }
 
     // CONTROL METHODS
 

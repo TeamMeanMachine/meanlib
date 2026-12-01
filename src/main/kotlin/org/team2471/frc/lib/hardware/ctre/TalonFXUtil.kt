@@ -161,6 +161,15 @@ fun TalonFXConfiguration.alternateFeedbackSensor(encoderID: Int, feedbackSensorS
     }
     return this
 }
+// TODO: CHANGE ME I SUCK
+fun TalonFXConfiguration.useRotorFeedbackSensor(): TalonFXConfiguration {
+    this.Feedback.apply {
+        FeedbackSensorSource = FeedbackSensorSourceValue.RotorSensor
+        SensorToMechanismRatio = RotorToSensorRatio
+        RotorToSensorRatio = 1.0
+    }
+    return this
+}
 
 /**
  * The ratio of sensor rotations to the mechanism's output, where a ratio greater than 1 is a reduction.

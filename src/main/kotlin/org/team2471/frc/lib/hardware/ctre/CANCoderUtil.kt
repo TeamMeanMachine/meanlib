@@ -4,6 +4,7 @@ import com.ctre.phoenix6.configs.CANcoderConfiguration
 import com.ctre.phoenix6.hardware.CANcoder
 import com.ctre.phoenix6.signals.SensorDirectionValue
 import edu.wpi.first.units.measure.Angle
+import org.team2471.frc.lib.units.asDegrees
 import org.team2471.frc.lib.util.isReal
 import org.team2471.frc.lib.util.isSim
 import org.team2471.frc.lib.units.asRotations
@@ -41,13 +42,14 @@ fun CANcoder.setMagnetSensorOffset(offset: Angle) {
 fun CANcoder.setCANCoderAngle(angle: Angle): Angle {
     val initialPosition = this.absolutePosition.valueAsDouble.rotations
     val initialOffset = getMagnetSensorOffset()
-    println("initial position $initialPosition initial offset $initialOffset")
+    println("initial position ${initialPosition.asDegrees} initial offset ${initialOffset.asDegrees}")
 
     val rawPosition = initialPosition - initialOffset
     val newOffset = (angle - rawPosition)
-    println("rawPosition $rawPosition new offset $newOffset")
+    println("rawPosition ${rawPosition.asDegrees} new offset ${newOffset.asDegrees}")
 
     this.setMagnetSensorOffset(newOffset)
+    this.setPosition(angle)
     return newOffset
 }
 
