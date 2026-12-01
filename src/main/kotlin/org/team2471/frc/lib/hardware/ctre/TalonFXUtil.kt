@@ -161,6 +161,7 @@ fun TalonFXConfiguration.alternateFeedbackSensor(encoderID: Int, feedbackSensorS
     }
     return this
 }
+
 // TODO: CHANGE ME I SUCK
 fun TalonFXConfiguration.useRotorFeedbackSensor(): TalonFXConfiguration {
     this.Feedback.apply {
