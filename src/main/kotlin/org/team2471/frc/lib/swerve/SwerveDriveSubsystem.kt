@@ -85,6 +85,10 @@ import org.team2471.frc.lib.control.LoopLogger
 import org.team2471.frc.lib.hardware.ctre.brakeMode
 import org.team2471.frc.lib.hardware.ctre.coastMode
 import org.team2471.frc.lib.energy.BatteryLogger
+import org.team2471.frc.lib.hardware.ctre.getRotorToSensorRatio
+import org.team2471.frc.lib.hardware.ctre.modifyConfiguration
+import org.team2471.frc.lib.hardware.ctre.sensorToMechanismRatio
+import org.team2471.frc.lib.hardware.ctre.useRotorFeedbackSensor
 import org.team2471.frc.lib.math.findClosestPointOnCircle
 import org.team2471.frc.lib.swerve.simulation.MapleSimCTRESwerveDrivetrain
 import org.team2471.frc.lib.units.amps
@@ -308,6 +312,14 @@ abstract class SwerveDriveSubsystem(
 
         println("drivetrain max speed is ${maxSpeed.asFeetPerSecond.round(2)} f/s and ${maxAngularSpeed.asDegreesPerSecond.round(2)} deg/s")
 
+        modules.forEach {
+            it.steerMotor.modifyConfiguration {
+                // Only read the steer CANcoder on initialization.
+                // Reconfigure steer motor to use the integrated rotor feedback sensor instead of fused/synced/remote CANcoder.
+                sensorToMechanismRatio(getRotorToSensorRatio()) // Swap rotorToSensor and sensorToMechanismRatio. This line must come before useRotorFeedbackSensor()
+                useRotorFeedbackSensor()
+            }
+        }
 
         // Register the telemetry loop function to be called during the odometry thread.
         registerTelemetry(::telemetryLoop)
