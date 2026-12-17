@@ -106,6 +106,7 @@ import org.team2471.frc.lib.util.translation
 import org.team2471.frc.lib.vision.QuixVisionSim
 import kotlin.jvm.optionals.getOrNull
 import kotlin.math.abs
+import kotlin.math.absoluteValue
 import kotlin.math.hypot
 import kotlin.math.min
 
@@ -593,7 +594,10 @@ abstract class SwerveDriveSubsystem(
     fun joystickPercentageDrive(): Command {
         return run {
             //get percentage out speeds and send it
-            drivePercentage(getJoystickPercentageSpeeds())
+            val speeds = getJoystickPercentageSpeeds()
+            if (speeds.omegaRadiansPerSecond.absoluteValue > 0.00001 && speeds.translation.norm > 0.00001) {
+                drivePercentage(getJoystickPercentageSpeeds())
+            }
         }
     }
 
