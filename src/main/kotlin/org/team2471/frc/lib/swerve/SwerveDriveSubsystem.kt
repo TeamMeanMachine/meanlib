@@ -595,9 +595,7 @@ abstract class SwerveDriveSubsystem(
         return run {
             //get percentage out speeds and send it
             val speeds = getJoystickPercentageSpeeds()
-            if (speeds.omegaRadiansPerSecond.absoluteValue > 0.00001 && speeds.translation.norm > 0.00001) {
-                drivePercentage(getJoystickPercentageSpeeds())
-            }
+            drivePercentage(speeds)
         }
     }
 
