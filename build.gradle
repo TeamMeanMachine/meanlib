@@ -81,3 +81,62 @@ tasks.withType(JavaExec).configureEach {
 tasks.withType(JavaCompile).configureEach {
     options.compilerArgs += "-XDstringConcat=inline"
 }
+
+// Workaround for IntelliJ IDEA-395710:
+// https://youtrack.jetbrains.com/issue/IDEA-395710
+// GradleRIO's JavaCompile classpath filtering causes IntelliJ to incorrectly import modular dependencies with Runtime scope,
+// resulting in unresolved references in the editor. This defers the filtering until compilation.
+
+// To check if the issue has been fixed, comment out all the lines below and reload gradle.
+// If Intellij syntax highlighting in project files is correct, it got fixed.
+
+sourceSets.configureEach { sourceSet ->
+    tasks.named(sourceSet.compileJavaTaskName, JavaCompile).configure { compileTask ->
+
+        // Preserve the complete compile classpath for IntelliJ's Gradle import.
+        def fullClasspath = sourceSet.compileClasspath
+        compileTask.classpath = fullClasspath
+
+        // Remove GradleRIO's module argument provider.
+        // We will supply the same arguments at task execution instead.
+        def wpiProviders = compileTask.options.compilerArgumentProviders.findAll {
+            it.class.name.startsWith(
+                    "org.wpilib.gradlerio.wpi.WPIModulesPlugin"
+            )
+        }
+
+        compileTask.options.compilerArgumentProviders.removeAll(wpiProviders)
+
+        if (!wpiProviders.isEmpty()) {
+            compileTask.doFirst {
+                def modular = fullClasspath.filter {
+                    org.wpilib.gradlerio.wpi.WPIModulesPlugin.isModuleLike(it, project)
+                }
+
+                def nonmodular = fullClasspath.filter {
+                    !org.wpilib.gradlerio.wpi.WPIModulesPlugin.isModuleLike(it, project)
+                }
+
+                // Keep modular dependencies off the ordinary classpath.
+                compileTask.classpath = nonmodular
+
+                if (!modular.isEmpty()) {
+                    def paths = modular.files.collect { it.toPath() } as java.nio.file.Path[]
+
+                    def moduleNames = java.lang.module.ModuleFinder
+                            .of(paths)
+                            .findAll()
+                            .collect { it.descriptor().name() }
+                            .join(",")
+
+                    compileTask.options.compilerArgs.addAll([
+                            "--module-path",
+                            modular.asPath,
+                            "--add-modules",
+                            moduleNames
+                    ])
+                }
+            }
+        }
+    }
+}
