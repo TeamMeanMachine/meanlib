@@ -11,7 +11,6 @@ import org.wpilib.math.geometry.Rotation2d
 import org.wpilib.math.geometry.Rotation3d
 import org.wpilib.math.geometry.Translation2d
 import org.wpilib.math.geometry.Translation3d
-import org.wpilib.math.util.Units
 import org.wpilib.networktables.DoubleArrayEntry
 import org.wpilib.networktables.NetworkTable
 import org.wpilib.networktables.NetworkTableEntry
@@ -61,9 +60,9 @@ object LimelightHelpers {
         return Pose3d(
             Translation3d(inData[0], inData[1], inData[2]),
             Rotation3d(
-                Units.degreesToRadians(inData[3]),
-                Units.degreesToRadians(inData[4]),
-                Units.degreesToRadians(inData[5])
+                Math.toRadians(inData[3]),
+                Math.toRadians(inData[4]),
+                Math.toRadians(inData[5])
             )
         )
     }
@@ -82,7 +81,7 @@ object LimelightHelpers {
             return Pose2d()
         }
         val tran2d = Translation2d(inData[0], inData[1])
-        val r2d = Rotation2d(Units.degreesToRadians(inData[5]))
+        val r2d = Rotation2d(Math.toRadians(inData[5]))
         return Pose2d(tran2d, r2d)
     }
 
@@ -98,9 +97,9 @@ object LimelightHelpers {
         result[0] = pose.getTranslation().getX()
         result[1] = pose.getTranslation().getY()
         result[2] = pose.getTranslation().getZ()
-        result[3] = Units.radiansToDegrees(pose.getRotation().getX())
-        result[4] = Units.radiansToDegrees(pose.getRotation().getY())
-        result[5] = Units.radiansToDegrees(pose.getRotation().getZ())
+        result[3] = Math.toDegrees(pose.getRotation().getX())
+        result[4] = Math.toDegrees(pose.getRotation().getY())
+        result[5] = Math.toDegrees(pose.getRotation().getZ())
         return result
     }
 
@@ -117,9 +116,9 @@ object LimelightHelpers {
         result[0] = pose.getTranslation().getX()
         result[1] = pose.getTranslation().getY()
         result[2] = 0.0
-        result[3] = Units.radiansToDegrees(0.0)
-        result[4] = Units.radiansToDegrees(0.0)
-        result[5] = Units.radiansToDegrees(pose.getRotation().getRadians())
+        result[3] = Math.toDegrees(0.0)
+        result[4] = Math.toDegrees(0.0)
+        result[5] = Math.toDegrees(pose.getRotation().getRadians())
         return result
     }
 

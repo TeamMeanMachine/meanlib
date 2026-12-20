@@ -32,7 +32,7 @@ class LoggedSparkMax(id: Int, canBus: CANPort, type: MotorType): SparkMax(canBus
     private var motor: DCMotor? = null
     private var motorPhysicsSim: DCMotorSim? = null
 
-    private var sparkMaxSim = SparkMaxSim(this, motor ?: DCMotor.getNEO(1))
+    private var sparkMaxSim = SparkMaxSim(this, motor ?: DCMotor.getNeo(1))
 
     val loggedInputs = MotorInputsAutoLogged()
 
@@ -43,7 +43,7 @@ class LoggedSparkMax(id: Int, canBus: CANPort, type: MotorType): SparkMax(canBus
     override fun configSim(motor: DCMotor, moi: Double) {
         if (isSim) {
             this.motor = motor
-            motorPhysicsSim = DCMotorSim(Models.singleJointedArmFromPhysicalConstants(this.motor, moi, 1.0), this.motor).apply {
+            motorPhysicsSim = DCMotorSim(Models.angularPositionFromPhysicalConstants(this.motor, moi, 1.0), this.motor).apply {
                 setState(0.0, 0.0)
             }
             sparkMaxSim = SparkMaxSim(this, motor)

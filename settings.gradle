@@ -1,27 +1,32 @@
 import org.gradle.internal.os.OperatingSystem
 
+// File modified from: https://github.com/wpilibsuite/GradleRIO/blob/main/testing/java/settings.gradle
 pluginManagement {
     repositories {
-        String wpilibYear = '2027_alpha7'
+        mavenLocal()
+        gradlePluginPortal()
+        String wpilibYear = '2027'
         File wpilibHome
-        def os = OperatingSystem.current()
-        if (os.isWindows()) {
+        if (OperatingSystem.current().isWindows()) {
             String publicFolder = System.getenv('PUBLIC')
             if (publicFolder == null) {
                 publicFolder = "C:\\Users\\Public"
             }
             def homeRoot = new File(publicFolder, "wpilib")
             wpilibHome = new File(homeRoot, wpilibYear)
-        } else if (os.isLinux()) {
+        } else if (OperatingSystem.current().isLinux()) {
             String xdgDataHome = System.getenv('XDG_DATA_HOME')
-            if (xdgDataHome == null || xdgDataHome.trim().isEmpty() || !new File(xdgDataHome).isAbsolute()) {
-                xdgDataHome = new File(System.getProperty("user.home"), ".local/share").getPath()
+            if (xdgDataHome != null && !xdgDataHome.isBlank() && new File(xdgDataHome).isDirectory()) {
+                def homeRoot = new File(xdgDataHome, "wpilib")
+                wpilibHome = new File(homeRoot, wpilibYear)
+            } else {
+                def userFolder = System.getProperty("user.home")
+                def homeRoot = new File(new File(userFolder, ".local/share"), "wpilib")
+                wpilibHome = new File(homeRoot, wpilibYear)
             }
-            def homeRoot = new File(xdgDataHome, "wpilib")
-            wpilibHome = new File(homeRoot, wpilibYear)
         } else {
             def userFolder = System.getProperty("user.home")
-            def homeRoot = new File(userFolder, ".wpilib")
+            def homeRoot = new File(userFolder, OperatingSystem.current().isMacOsX() ? "wpilib" : ".wpilib")
             wpilibHome = new File(homeRoot, wpilibYear)
         }
         def wpilibHomeMaven = new File(wpilibHome, 'maven')
@@ -29,8 +34,6 @@ pluginManagement {
             name = 'wpilibHome'
             url = wpilibHomeMaven
         }
-        mavenLocal()
-        gradlePluginPortal()
     }
 }
 

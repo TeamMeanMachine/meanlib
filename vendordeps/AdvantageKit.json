@@ -3,7 +3,7 @@
   "name": "AdvantageKit",
   "version": "27.0.0-alpha-7",
   "uuid": "d820cc26-74e3-11ec-90d6-0242ac120003",
-  "wpilibYear": "2027_alpha7",
+  "wpilibVersion": "2027.1-1",
   "mavenUrls": [
     "https://frcmaven.wpi.edu/artifactory/littletonrobotics-mvn-release/"
   ],

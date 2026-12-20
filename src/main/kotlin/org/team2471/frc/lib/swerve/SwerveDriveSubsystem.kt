@@ -522,7 +522,7 @@ abstract class SwerveDriveSubsystem(
         offsets.forEachIndexed { i, offset ->
             Preferences.setDouble("Module $i Offset", offset.asDegrees)
         }
-    }.apply { addRequirements(this@SwerveDriveSubsystem) }
+    }
 
     // CONTROL METHODS
 
