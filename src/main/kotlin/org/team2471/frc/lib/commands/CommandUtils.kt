@@ -6,6 +6,8 @@ import org.wpilib.command3.Mechanism
 import org.wpilib.command3.NeedsExecutionBuilderStage
 import org.wpilib.command3.NeedsNameBuilderStage
 
+// TODO: figure out what to do if a command is in a periodic. Scoping Error? Detekt warning?
+
 /**
  * A typealias for a command that hasn't finished it's building. This command
  * cannot be scheduled and `.named` must be called.

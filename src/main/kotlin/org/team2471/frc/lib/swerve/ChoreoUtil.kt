@@ -53,3 +53,13 @@ fun Trajectory<SwerveSample>.rotateAround(doRotate: Boolean): Trajectory<SwerveS
         this
     }
 }
+
+/**
+ * A SwerveSample with all values set to zero. (Module forces length 4)
+ */
+val zeroSwerveSample: SwerveSample = SwerveSample(
+    0.0, 0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0,
+    doubleArrayOf(0.0, 0.0, 0.0, 0.0), doubleArrayOf(0.0, 0.0, 0.0, 0.0)
+)

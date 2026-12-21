@@ -61,6 +61,8 @@ import org.team2471.frc.lib.units.asMetersPerSecondSquared
 import org.team2471.frc.lib.units.seconds
 import org.team2471.frc.lib.units.wrap
 import org.team2471.frc.lib.commands.PeriodicMechanism
+import org.team2471.frc.lib.commands.onExit
+import org.team2471.frc.lib.control.fullRoutineCommand
 import org.team2471.frc.lib.hardware.ctre.coastMode
 import org.team2471.frc.lib.energy.BatteryLogger
 import org.team2471.frc.lib.hardware.ctre.getRotorToSensorRatio
@@ -70,6 +72,7 @@ import org.team2471.frc.lib.hardware.ctre.useRotorFeedbackSensor
 import org.team2471.frc.lib.hardware.ctre.brakeMode
 import org.team2471.frc.lib.hardware.ctre.refreshAll
 import org.team2471.frc.lib.units.asVolts
+import org.team2471.frc.lib.units.metersPerSecondSquared
 import org.team2471.frc.lib.units.volts
 import org.team2471.frc.lib.units.voltsPerSecond
 import org.team2471.frc.lib.vision.QuixVisionSim
@@ -194,19 +197,22 @@ abstract class SwerveDriveSubsystem(
         get() = savedState.Velocity
 
     /** Field-centric velocity of drivetrain xy and heading. */
-    @get:AutoLogOutput(key = "Drive/State/Speeds")
+    @get:AutoLogOutput(key = "Drive/State/Velocities")
     val chassisVelocities: ChassisVelocities
         get() = robotRelativeChassisVelocity.toFieldRelative(pose.rotation)
 
-    val wantedSpeeds: ChassisVelocities
-        get() = kinematics.toChassisVelocities(*moduleTargets).toFieldRelative(pose.rotation)
+    val robotCentricWantedVelocities: ChassisVelocities
+        get() = kinematics.toChassisVelocities(*moduleTargets)
+
+    val wantedVelocities: ChassisVelocities
+        get() = robotCentricWantedVelocities.toFieldRelative(pose.rotation)
 
     /** Field-centric drivetrain xy velocity. */
     @get:AutoLogOutput(key = "Drive/State/Velocity")
     val velocity: Translation2d get() = chassisVelocities.translation
 
     val wantedVelocity: Translation2d
-        get() = wantedSpeeds.translation
+        get() = wantedVelocities.translation
 
     /** Field-centric drivetrain xy acceleration. */
     @get:AutoLogOutput(key = "Drive/State/Acceleration")
@@ -240,7 +246,8 @@ abstract class SwerveDriveSubsystem(
     val rawHeading: Rotation2d
         get() = savedState.RawHeading
 
-        @get:AutoLogOutput(key = "Drive/State/Timestamp")
+    /** The timestamp of the state capture, in the timebase of [com.ctre.phoenix6.Utils.getCurrentTimeSeconds] */
+    @get:AutoLogOutput(key = "Drive/State/Timestamp")
     val stateTimestamp: Double
         get() = savedState.Timestamp
 
@@ -294,6 +301,9 @@ abstract class SwerveDriveSubsystem(
     @get:AutoLogOutput(key = "Drive/Gyro/AccelerationY")
     val gyroAccelerationY: LinearAcceleration
         get() = (gyro.accelerationY.valueAsDouble - gyro.gravityVectorY.valueAsDouble).Gs
+    @get:AutoLogOutput(key = "Drive/Gyro/AccelerationZ")
+    val gyroAccelerationZ: LinearAcceleration
+        get() = (gyro.accelerationZ.valueAsDouble - gyro.gravityVectorZ.valueAsDouble).Gs
 
     @get:AutoLogOutput(key = "Drive/Gyro/yawLatency")
     val gyroLatency: Time
@@ -311,18 +321,26 @@ abstract class SwerveDriveSubsystem(
     val gyroUnderVoltageFault: Boolean
         get() = gyro.fault_Undervoltage.value
 
+    @get:AutoLogOutput(key = "Drive/Gyro/fault_BootDuringEnable")
+    val gyroBootDuringEnableFault: Boolean
+        get() = gyro.fault_BootDuringEnable.value
 
-    /** Returns an array of module translations on the robot. */
+    @get:AutoLogOutput(key = "Drive/Gyro/fault_SaturatedGyroscope")
+    val gyroSaturatedGyroscopeFault: Boolean
+        get() = gyro.fault_SaturatedGyroscope.value
+
+
+    /** Array of module translations on the robot. */
     val moduleTranslations = moduleConstants.map { Translation2d(it.LocationX.meters, it.LocationY.meters) }.toTypedArray()
 
     /** Radius of swerve drivetrain */
     val driveBaseRadius = moduleTranslations.maxOf { it.norm.meters }
 
     /** The maximum translational speed of drivetrain. */
-    val maxSpeed: LinearVelocity = moduleConstants.first().SpeedAt12Volts.metersPerSecond
+    val maxVelocity: LinearVelocity = moduleConstants.first().SpeedAt12Volts.metersPerSecond
 
     /** The maximum rotational speed of drivetrain. */
-    val maxAngularSpeed: AngularVelocity = (maxSpeed.asMetersPerSecond / driveBaseRadius.asMeters).radiansPerSecond
+    val maxAngularVelocity: AngularVelocity = (maxVelocity.asMetersPerSecond / driveBaseRadius.asMeters).radiansPerSecond
 
     /**
      * Determines if the choreo paths should be flipped.
@@ -375,7 +393,7 @@ abstract class SwerveDriveSubsystem(
 
     init {
         println("SwerveDriveSubsystem Initialization")
-        println("maxSpeed: ${maxSpeed.asFeetPerSecond.round(2)} f/s and maxAngularSpeed: ${maxAngularSpeed.asDegreesPerSecond.round(2)} deg/s")
+        println("maxSpeed: ${maxVelocity.asFeetPerSecond.round(2)} f/s and maxAngularSpeed: ${maxAngularVelocity.asDegreesPerSecond.round(2)} deg/s")
 
         modules.forEach {
             it.steerMotor.modifyConfiguration {
@@ -482,7 +500,6 @@ abstract class SwerveDriveSubsystem(
 //        }
 
         prevTime = currTime
-        // This errors in replay
     }
 
     // STATE METHODS
@@ -544,7 +561,6 @@ abstract class SwerveDriveSubsystem(
      * @param velocity Speeds in meters/sec
      */
     fun driveVelocity(velocity: ChassisVelocities) {
-//        println("drive velocity")
         Logger.recordOutput("Drive/Wanted ChassisSpeeds", velocity.toRobotRelative(heading))
         setControl(
             fieldCentricVelocityDriveRequest
@@ -559,11 +575,11 @@ abstract class SwerveDriveSubsystem(
      */
     fun drivePercentage(speedsInPercentage: ChassisVelocities) {
         val speeds = ChassisVelocities(
-            speedsInPercentage.vx * maxSpeed.asMetersPerSecond ,
-            speedsInPercentage.vy * maxSpeed.asMetersPerSecond,
-            speedsInPercentage.omega * maxAngularSpeed.asRadiansPerSecond,
+            speedsInPercentage.vx * maxVelocity.asMetersPerSecond ,
+            speedsInPercentage.vy * maxVelocity.asMetersPerSecond,
+            speedsInPercentage.omega * maxAngularVelocity.asRadiansPerSecond,
         )
-//        Logger.recordOutput("Drive/Wanted ChassisSpeeds", speeds.fieldToRobotCentric(heading))
+//        Logger.recordOutput("Drive/Wanted ChassisSpeeds", speeds.toRobotRelative(heading))
         setControl(
             fieldCentricVoltsDriveRequest
                 .withVelocity(speeds)
@@ -612,13 +628,19 @@ abstract class SwerveDriveSubsystem(
     /**
      * Returns the wanted chassis speeds from the joystick.
      * @see getJoystickPercentageVelocities
-     * @see maxSpeed
+     * @see maxVelocity
      */
     fun getChassisVelocitiesFromJoystick(): ChassisVelocities = getJoystickPercentageVelocities().apply {
-        vx *= maxSpeed.asMetersPerSecond
-        vy *= maxSpeed.asMetersPerSecond
-        omega *= maxAngularSpeed.asRadiansPerSecond
+        vx *= maxVelocity.asMetersPerSecond
+        vy *= maxVelocity.asMetersPerSecond
+        omega *= maxAngularVelocity.asRadiansPerSecond
     }
+
+    /**
+     * Uses the [driveAtAnglePIDController] to drive the robot with a field-centric angle and translation.
+     */
+    fun driveAtAngle(angle: Angle, translation: Translation2d = getChassisVelocitiesFromJoystick().translation) =
+        driveAtAngle(angle.asRotation2d, translation)
 
     /**
      * Uses the [driveAtAnglePIDController] to drive the robot with a field-centric angle and translation.
@@ -674,13 +696,26 @@ abstract class SwerveDriveSubsystem(
         }
     }
 
+    /**
+     * Translates the robot using the joystick and points the robot towards the supplied angle. Velocity Control [getChassisVelocitiesFromJoystick]
+     */
+    fun joystickStickAimDrive(fieldCentricAngleSupplier: () -> Angle) = command("joystickStickAimDrive", this) {
+        periodic {
+            driveAtAngle(fieldCentricAngleSupplier(), getChassisVelocitiesFromJoystick().translation)
+        }
+    }
+
 
     fun driveToPointCmd(
         wantedPose: Pose2d,
         poseSupplier: () -> Pose2d = { pose },
-        exitSupplier: (Distance, Angle) -> Boolean = { error, headingError -> error < 0.75.inches && headingError < 1.0.degrees },
-        maxVelocity: LinearVelocity = maxSpeed
-    ) = driveToPointCmd({ wantedPose }, poseSupplier, exitSupplier, maxVelocity)
+        exitSupplier: ((Distance, Angle) -> Boolean)? = null,
+        maxVelocity: LinearVelocity = this@SwerveDriveSubsystem.maxVelocity
+    ) = if (exitSupplier == null) {
+        driveToPointCmd({ wantedPose }, poseSupplier, maxVelocity = maxVelocity)
+    } else {
+        driveToPointCmd({ wantedPose }, poseSupplier, exitSupplier, maxVelocity)
+    }
 
     /**
      * Drives the robot to a [wantedPose]. Uses the [autoDriveToPointController] or [teleopDriveToPointController]
@@ -688,13 +723,13 @@ abstract class SwerveDriveSubsystem(
      * @param wantedPose The pose to drive to
      * @param poseSupplier A function that returns the pose of the robot. The default value is the swerve odometry.
      * @param exitSupplier A function that returns true if the command should abort. The default value ends when the robot is within 0.75 inches of the target.
-     * @param maxVelocity The maximum velocity of the robot. The default value is [maxSpeed] from constants.
+     * @param maxVelocity The maximum velocity of the robot. The default value is [maxVelocity] from constants.
      */
     fun driveToPointCmd(
         wantedPose: () -> Pose2d,
         poseSupplier: () -> Pose2d = { pose },
         exitSupplier: (Distance, Angle) -> Boolean = { error, headingError -> error < 0.75.inches && headingError < 1.0.degrees },
-        maxVelocity: LinearVelocity = maxSpeed
+        maxVelocity: LinearVelocity = this@SwerveDriveSubsystem.maxVelocity
     ) = command("driveToPoint", this) {
         println("running driveToPoint")
         val pidController = if (RobotState.isAutonomous()) autoDriveToPointController else teleopDriveToPointController
@@ -725,16 +760,9 @@ abstract class SwerveDriveSubsystem(
         }
 
         stopDrive() // Stop driving
+    }.onExit {
         Logger.recordOutput("Drive/DriveToPoint/Point", Pose2d())
     }
-
-    fun driveToAutopilotPointCmd(
-        wantedPose: Pose2d,
-        poseSupplier: () -> Pose2d = { pose },
-        entryAngleSupplier: () -> Angle? = { null },
-        autopilotSupplier: Autopilot = autoPilot,
-        earlyExit: (Pose2d, APTarget) -> Boolean = { robotPose, target -> autopilotSupplier.atTarget(robotPose, target)  }
-    ) = driveToAutopilotPointCmd({ wantedPose }, poseSupplier, entryAngleSupplier, autopilotSupplier, earlyExit)
 
     /**
      * Drives the robot to a [wantedPose] using [Autopilot]. Uses [autoPilot] to control the robot.
@@ -743,20 +771,41 @@ abstract class SwerveDriveSubsystem(
      *
      * @param wantedPose The position to drive to
      * @param poseSupplier A function that returns the pose of the robot. The default value is the swerve odometry.
-     * @param entryAngleSupplier The angle [Autopilot] will try to enter the wantedPose at. The default value is null.
+     * @param entryAngle The angle [Autopilot] will try to enter the wantedPose at. The default value is null.
+     */
+    fun driveToAutopilotPointCmd(
+        wantedPose: Pose2d,
+        poseSupplier: () -> Pose2d = { pose },
+        entryAngle: Angle? = null,
+        autopilotSupplier: Autopilot = autoPilot,
+        earlyExit: ((Pose2d, APTarget) -> Boolean)? = null
+    ) = if (earlyExit == null) {
+        driveToAutopilotPointCmd({ wantedPose }, poseSupplier, { entryAngle }, autopilotSupplier)
+    } else {
+        driveToAutopilotPointCmd({ wantedPose }, poseSupplier, { entryAngle }, autopilotSupplier, earlyExit)
+    }
+
+    /**
+     * Drives the robot to a [wantedPose] using [Autopilot]. Uses [autoPilot] to control the robot.
+     *
+     * Finishes when the [Autopilot.atTarget] method returns true.
+     *
+     * @param wantedPose The position to drive to
+     * @param poseSupplier A function that returns the pose of the robot. The default value is the swerve odometry.
+     * @param entryAngle The angle [Autopilot] will try to enter the wantedPose at. The default value is null.
      */
     fun driveToAutopilotPointCmd(
         wantedPose: () -> Pose2d,
         poseSupplier: () -> Pose2d = { pose },
-        entryAngleSupplier: () -> Angle? = { null },
+        entryAngle: () -> Angle? = { null },
         autopilotSupplier: Autopilot = autoPilot,
         exitSupplier: (Pose2d, APTarget) -> Boolean = { robotPose, target -> autopilotSupplier.atTarget(robotPose, target) }
     ) = command("DriveToAutopilotPoint",this) {
         println("running driveToAutopilotPoint")
         periodic {
             val wantedPose = wantedPose()
+            val entryAngle = entryAngle()
             val pose = poseSupplier()
-            val entryAngle = entryAngleSupplier()
             val target = if (entryAngle != null) {
                 APTarget(wantedPose).withEntryAngle(entryAngle.asRotation2d)
             } else {
@@ -781,6 +830,7 @@ abstract class SwerveDriveSubsystem(
         }
 
         stopDrive()
+    }.onExit {
         Logger.recordOutput("Drive/AutoPilot/Target", Pose2d())
     }
 
@@ -792,7 +842,7 @@ abstract class SwerveDriveSubsystem(
      * @param radius The radius of the circle.
      * @param headingSupplier A function that returns the wanted heading of the robot to align to. The default value doesn't restrict the heading and allows joystick rotation control.
      * @param poseSupplier A function that returns the pose of the robot. The default value is the swerve odometry.
-     * @param maxVelocity The maximum velocity of the robot. The default value is [maxSpeed] from constants.
+     * @param maxVelocity The maximum velocity of the robot. The default value is [maxVelocity] from constants.
      *
      * @see driveToPointCmd
      * @see joystickDriveAlongLineSegment
@@ -823,7 +873,7 @@ abstract class SwerveDriveSubsystem(
      * @param pointTwo The second line endpoint.
      * @param heading The wanted heading of the robot to align to. The default value doesn't restrict the heading and allows joystick rotation control.
      * @param poseSupplier A function that returns the pose of the robot. The default value is the swerve odometry.
-     * @param maxVelocity The maximum velocity of the robot. The default value is [maxSpeed] from constants.
+     * @param maxVelocity The maximum velocity of the robot. The default value is [maxVelocity] from constants.
      *
      * @see driveToPointCmd
      * @see joystickDriveAlongCircle
@@ -884,7 +934,7 @@ abstract class SwerveDriveSubsystem(
      * @param pointTwo The second line endpoint.
      * @param heading The wanted heading of the robot to align to.
      * @param poseSupplier A function that returns the pose of the robot. The default value is the swerve odometry.
-     * @param maxVelocity The maximum velocity of the robot. The default value is [maxSpeed] from constants.
+     * @param maxVelocity The maximum velocity of the robot. The default value is [maxVelocity] from constants.
      *
      * @see driveToPointCmd
      * @see joystickDriveAlongLineSegment
@@ -896,7 +946,7 @@ abstract class SwerveDriveSubsystem(
         heading: Rotation2d,
         poseSupplier: () -> Pose2d = { pose },
         exitSupplier: ((Distance, Angle) -> Boolean)? = null,
-        maxVelocity: LinearVelocity = maxSpeed
+        maxVelocity: LinearVelocity = this@SwerveDriveSubsystem.maxVelocity
     ) = command("DriveToLine",this) {
         println("running driveToLine")
         val closestPoseOnLine = findClosestPointOnLine(pointOne, pointTwo, poseSupplier().translation).toPose2d(heading)
@@ -908,13 +958,15 @@ abstract class SwerveDriveSubsystem(
         } else {
             await(driveToPointCmd(closestPoseOnLine, poseSupplier, exitSupplier, maxVelocity))
         }
-
+    }.onExit {
         Logger.recordOutput("Drive/ToPointOnLine/Points", *arrayOf<Translation2d>())
         Logger.recordOutput("Drive/ToPointOnLine/ClosestPose", *arrayOf<Pose2d>())
     }
 
     /**
-     * Drives the robot along a path from Choreo. Uses the [pathXController], [pathYController], and [pathThetaController] to control the robot.
+     * Drives the robot along a path from Choreo. Uses the [pathTranslationController], and [pathThetaController] to control the robot.
+     *
+     * [exitSupplier] or interrupt the command to exit early. Does not stop the robot unless the path duration finishes.
      *
      * @param path The path to drive along
      * @param poseSupplier A function that returns the pose of the robot. The default value is the swerve odometry.
@@ -960,61 +1012,69 @@ abstract class SwerveDriveSubsystem(
             if (exitSupplier(percentComplete, error)) { // Exit path?
                 println("Finished driveAlongChoreoPath at ${(t / totalTime * 100.0).round(2)}% done")
                 this.stop()
-            } else {
-                // Keep running path
-                val pathSpeeds = sample.chassisSpeeds
-                val moduleForcesX = sample.moduleForcesX()
-                val moduleForcesY = sample.moduleForcesY()
-
-                // Calculate added power based on translation/rotation errors
-                val translationError = error.translation
-                val translationErrorPower = translationError.normalize() * pathTranslationController.calculate(translationError.norm, 0.0)
-                val thetaErrorPower = pathThetaController.calculate(error.rotation.radians, 0.0)
-                val pidAddedSpeeds = ChassisVelocities(translationErrorPower.x, translationErrorPower.y, thetaErrorPower)
-
-                // Add together path wanted speeds and translation/heading error speeds
-                val appliedSpeeds = pathSpeeds + pidAddedSpeeds
-
-                LoopLogger.record("DriveAlongPath pid")
-                setControl(
-                    pathFollowingDriveRequest
-                        .withVelocity(appliedSpeeds)
-                        .withWheelForceFeedforwardsX(moduleForcesX)
-                        .withWheelForceFeedforwardsY(moduleForcesY)
-                        .withCenterOfRotation(centerOfRotation)
-                )
-                LoopLogger.record("DriveAlongPath setControl")
-
-                Logger.recordOutput("Drive/Path/Time", t)
-                Logger.recordOutput("Drive/Path/Pose", pathPose)
-                Logger.recordOutput("Drive/Path/Speeds", sample.chassisSpeeds)
-                Logger.recordOutput("Drive/Path/AppliedSpeeds", appliedSpeeds)
-                Logger.recordOutput("Drive/Path/PathSpeeds", pathSpeeds)
-                Logger.recordOutput("Drive/Path/Path Acceleration", hypot(sample.ax, sample.ay))
-//                Logger.recordOutput("Drive/Path/Module Forces X", moduleForcesX)
-//                Logger.recordOutput("Drive/Path/Module Forces Y", moduleForcesY)
-//                Logger.recordOutput("Drive/Path/Pose Error", (wantedPose - currentPose).translation.norm.meters)
-                LoopLogger.record("DriveAlongPath logger")
+                return@periodic
             }
-        }
 
-        // Finished path. Check and apply the final sample.
-        val finalSample = path.getFinalSample(flipChoreoPaths).getOrNull()
-        if (finalSample != null) {
-//            println("final sample ${finalSample.chassisSpeeds.translation.norm.round(2)} m/s")
-            // Final sample exists. Apply it to swerve. (For cases where the path doesn't stop when it finishes)
+            // Keep running path
+            val pathSpeeds = sample.chassisSpeeds
+            val moduleForcesX = sample.moduleForcesX()
+            val moduleForcesY = sample.moduleForcesY()
+
+            // Calculate added power based on translation/rotation errors
+            val translationError = error.translation
+            val translationErrorPower = translationError.normalize() * pathTranslationController.calculate(-translationError.norm, 0.0)
+            val thetaErrorPower = pathThetaController.calculate(-error.rotation.radians, 0.0)
+
+            // Add together path wanted speeds and translation/heading error speeds
+            val appliedVelocities = pathSpeeds + ChassisVelocities(translationErrorPower.x, translationErrorPower.y, thetaErrorPower)
+
+            LoopLogger.record("DriveAlongPath pid")
             setControl(
                 pathFollowingDriveRequest
-                    .withVelocity(finalSample.chassisSpeeds)
+                    .withVelocity(appliedVelocities)
+                        .withWheelForceFeedforwardsX(moduleForcesX)
+                    .withWheelForceFeedforwardsY(moduleForcesY)
                     .withCenterOfRotation(centerOfRotation)
             )
-        } else {
-            // Final sample is null, so stop the robot
-            stopDrive()
+            LoopLogger.record("DriveAlongPath setControl")
+
+            // Log path data
+            Logger.recordOutput("Drive/Path/Time", t)
+            Logger.recordOutput("Drive/Path/ChassisVelocities", pathSpeeds)
+            Logger.recordOutput("Drive/Path/AppliedVelocities", appliedVelocities)
+            Logger.recordOutput("Drive/Path/Path Pose", pathPose)
+            Logger.recordOutput("Drive/Path/Path Velocity", pathSpeeds.translation.norm.metersPerSecond)
+            Logger.recordOutput("Drive/Path/Path Acceleration", hypot(sample.ax, sample.ay).metersPerSecondSquared)
+            Logger.recordOutput("Drive/Path/Module Forces X", moduleForcesX)
+            Logger.recordOutput("Drive/Path/Module Forces Y", moduleForcesY)
+//            Logger.recordOutput("Drive/Path/Pose Error", error.translation.norm.meters)
+            LoopLogger.record("DriveAlongPath logger")
         }
 
-        // Publish empty data to show that the path is done
-        Logger.recordOutput("Drive/Path/Pose", Pose2d())
+        // Stopped driving path. Apply final sample if we are at the end.
+        val endTime = timer.get() + 0.01
+        if (endTime / totalTime >= 1.0) {
+            // If the final sample doesn't exist, apply zero speeds.
+            val finalSample = path.getFinalSample(flipChoreoPaths).getOrNull() ?: zeroSwerveSample
+            val finalChassisVelocities = finalSample.chassisSpeeds
+            setControl(
+                pathFollowingDriveRequest
+                    .withVelocity(finalChassisVelocities)
+                    .withCenterOfRotation(centerOfRotation)
+            )
+
+            // Log final applied path data
+            Logger.recordOutput("Drive/Path/ChassisVelocities", finalChassisVelocities)
+            Logger.recordOutput("Drive/Path/AppliedVelocities", finalChassisVelocities)
+            Logger.recordOutput("Drive/Path/Path Velocity", finalChassisVelocities.translation.norm.metersPerSecond)
+            Logger.recordOutput("Drive/Path/Path Acceleration", hypot(finalSample.ax, finalSample.ay).metersPerSecondSquared)
+            Logger.recordOutput("Drive/Path/Module Forces X", finalSample.moduleForcesX())
+            Logger.recordOutput("Drive/Path/Module Forces Y", finalSample.moduleForcesY())
+        }
+        Logger.recordOutput("Drive/Path/Time", endTime)
+    }.onExit {
+        // Runs when completed and when interrupted.
+        Logger.recordOutput("Drive/Path/Path Pose", Pose2d())
     }
 
     // OTHER
@@ -1061,11 +1121,11 @@ abstract class SwerveDriveSubsystem(
         SysIdRoutine.SysIdMechanism({ output: Voltage ->
             modules.forEachIndexed { i, m ->
                 Logger.recordOutput(
-                    "SysID/Translation/motor${i}Position",
+                    "SysID/Translation/motor${i}PositionRot",
                     m.driveMotor.position.valueAsDouble + (Math.random() - 0.5) * 0.0001
                 )
                 Logger.recordOutput(
-                    "SysID/Translation/motor${i}Velocity",
+                    "SysID/Translation/motor${i}VelocityRot",
                     m.driveMotor.velocity.valueAsDouble + (Math.random() - 0.5) * 0.0001
                 )
                 Logger.recordOutput(
@@ -1111,42 +1171,9 @@ abstract class SwerveDriveSubsystem(
     )
 
     // SysID Commands
-
-    fun sysIDTranslationDynamicCmd(direction: SysIdRoutine.Direction): Command = translationSysIdRoutine.dynamic(direction)
-    fun sysIDTranslationQuasistaticCmd(direction: SysIdRoutine.Direction): Command = translationSysIdRoutine.quasistatic(direction)
-    fun sysIDRotationDynamicCmd(direction: SysIdRoutine.Direction): Command = rotationSysIdRoutine.dynamic(direction)
-    fun sysIDRotationQuasistaticCmd(direction: SysIdRoutine.Direction): Command = rotationSysIdRoutine.quasistatic(direction)
-    fun sysIDSteerDynamicCmd(direction: SysIdRoutine.Direction): Command = steerSysIdRoutine.dynamic(direction)
-    fun sysIDSteerQuasistaticCmd(direction: SysIdRoutine.Direction): Command = steerSysIdRoutine.quasistatic(direction)
-
-    // Full SysID test commands
-    fun sysIDTranslationAll() = command("sysIDTranslationAll", this) {
-        await(sysIDTranslationQuasistaticCmd(SysIdRoutine.Direction.FORWARD))
-        wait(1.0.seconds)
-        await(sysIDTranslationQuasistaticCmd(SysIdRoutine.Direction.REVERSE))
-        wait(1.0.seconds)
-        await(sysIDTranslationDynamicCmd(SysIdRoutine.Direction.FORWARD))
-        wait(1.0.seconds)
-        await(sysIDTranslationDynamicCmd(SysIdRoutine.Direction.REVERSE))
-    }
-    fun sysIDRotationAll() = command("sysIDRotationAll", this) {
-        await(sysIDRotationQuasistaticCmd(SysIdRoutine.Direction.FORWARD))
-        wait(1.0.seconds)
-        await(sysIDRotationQuasistaticCmd(SysIdRoutine.Direction.REVERSE))
-        wait(1.0.seconds)
-        await(sysIDRotationDynamicCmd(SysIdRoutine.Direction.FORWARD))
-        wait(1.0.seconds)
-        await(sysIDRotationDynamicCmd(SysIdRoutine.Direction.REVERSE))
-    }
-    fun sysIDSteerAll() = command("sysIDSteerAll", this) {
-        await(sysIDSteerQuasistaticCmd(SysIdRoutine.Direction.FORWARD))
-        wait(1.0.seconds)
-        await(sysIDSteerQuasistaticCmd(SysIdRoutine.Direction.REVERSE))
-        wait(1.0.seconds)
-        await(sysIDSteerDynamicCmd(SysIdRoutine.Direction.FORWARD))
-        wait(1.0.seconds)
-        await(sysIDSteerDynamicCmd(SysIdRoutine.Direction.REVERSE))
-    }
+    fun sysIDTranslationAllCmd(): Command = translationSysIdRoutine.fullRoutineCommand("sysIDTranslationAll")
+    fun sysIDRotationAllCmd(): Command = rotationSysIdRoutine.fullRoutineCommand("sysIDRotationAll")
+    fun sysIDSteerAllCmd(): Command = steerSysIdRoutine.fullRoutineCommand("sysIDSteerAll")
 
     // SIM
 //    var mapleSimDrivetrain: MapleSimCTRESwerveDrivetrain? = if (isReal || !useMapleSim) null else MapleSimCTRESwerveDrivetrain(150.0.pounds, 34.25.inches, 34.25.inches, pose, pigeon2.simState, *moduleConstants) TODO MAPLESIM
