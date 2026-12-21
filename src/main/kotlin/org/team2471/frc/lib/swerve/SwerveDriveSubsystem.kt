@@ -22,8 +22,6 @@ import com.therekrab.autopilot.APTarget
 import com.therekrab.autopilot.Autopilot
 import org.littletonrobotics.junction.AutoLogOutput
 import org.littletonrobotics.junction.Logger
-import org.team2471.frc.lib.commands.MechanismBase
-import org.team2471.frc.lib.commands.MechanismBase.Companion.setDefaultCommandSafe
 import org.team2471.frc.lib.hardware.ctre.ApplyModuleStates
 import org.team2471.frc.lib.hardware.ctre.setCANCoderAngle
 import org.team2471.frc.lib.hardware.loggedMotors.LoggedTalonFX
@@ -407,11 +405,6 @@ abstract class SwerveDriveSubsystem(
         // Register the telemetry loop function to be called during the odometry thread.
         // This function runs every time new swerve odometry data gets received. Every 4ms-1ms (depending on CAN bus speed)
         registerTelemetry(::telemetryLoop)
-
-        // Sets the default command. If null, skip it. Duplicate code from MechanismBase
-        if (hasOverride("defaultCommand")) {
-            setDefaultCommandSafe(defaultCommand())
-        }
     }
 
     // Post init actions. Only runs once.
@@ -459,8 +452,6 @@ abstract class SwerveDriveSubsystem(
         BatteryLogger.recordCurrent("Drive", driveCurrentStatusSignals.sumOf { it.valueAsDouble }.amps)
         LoopLogger.record("SwerveDriveSubsystem periodic")
     }
-
-    open fun defaultCommand(): Command = idle()
 
     /**
      * Loop that is called every 10 ms (or less) during the odometry thread.
@@ -1202,12 +1193,5 @@ abstract class SwerveDriveSubsystem(
         QuixVisionSim.updatePose(pose)
 //            }
         LoopLogger.record("Drive Sim periodic")
-    }
-
-    // OTHER
-
-    private fun hasOverride(methodName: String): Boolean { // Duplicate of function in MechanismBase
-        val method = javaClass.getMethod(methodName)
-        return method.declaringClass != MechanismBase::class.java
     }
 }

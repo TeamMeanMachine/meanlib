@@ -171,6 +171,7 @@ fun TalonFXConfiguration.alternateFeedbackSensor(encoderID: Int, feedbackSensorS
  *
  * @see alternateFeedbackSensor
  */
+@IgnorableReturnValue
 fun TalonFXConfiguration.useRotorFeedbackSensor(): TalonFXConfiguration {
     this.Feedback.apply {
         FeedbackSensorSource = FeedbackSensorSourceValue.RotorSensor

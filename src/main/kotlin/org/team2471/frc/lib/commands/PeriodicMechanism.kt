@@ -1,11 +1,12 @@
 package org.team2471.frc.lib.commands
 
+import org.wpilib.command3.Command
 import org.wpilib.command3.Mechanism
 
 /**
  * A [Mechanism] with a [periodic] and [telemetryPeriodic] function.
  *
- * Does not automatically call [periodic], [telemetryPeriodic], or [simulationPeriodic], they must be called somewhere else.
+ * Does not automatically call [periodic], [telemetryPeriodic], or [simulationPeriodic], they must be called in robot main.
  */
 interface PeriodicMechanism: Mechanism {
     /**
@@ -29,4 +30,8 @@ interface PeriodicMechanism: Mechanism {
      * Usually called inside Robot.simulationPeriodic function
      */
     fun simulationPeriodic() {}
+
+    override fun setDefaultCommand(command: Command) {
+        super.setDefaultCommand(command.priority(Command.LOWEST_PRIORITY)) // Make sure command is on lowest priority
+    }
 }
