@@ -354,10 +354,10 @@ abstract class SwerveDriveSubsystem(
         get() = choreoPathsStartOnRed != isRedAlliance
 
     // ALERTS
-    private val gyroDisconnectedAlert = Alert("gyroDisconnectedAlert", "Gyro Disconnected", Alert.Level.HIGH)
-    private val driveDisconnectAlerts = Array(moduleConstants.size) { Alert("driveDisconnect module $it", "Module $it Drive Motor Disconnected", Alert.Level.HIGH) }
-    private val steerDisconnectAlerts = Array(moduleConstants.size) { Alert("steerDisconnect module $it", "Module $it Steer Motor Disconnected", Alert.Level.HIGH) }
-    private val encoderDisconnectAlerts = Array(moduleConstants.size) { Alert("encoderDisconnect module $it", "Module $it Encoder Disconnected", Alert.Level.HIGH) }
+    private val gyroDisconnectedAlert = Alert("Gyro Disconnected", Alert.Level.HIGH)
+    private val driveDisconnectAlerts = Array(moduleConstants.size) { Alert("Module $it Drive Motor Disconnected", Alert.Level.HIGH) }
+    private val steerDisconnectAlerts = Array(moduleConstants.size) { Alert("Module $it Steer Motor Disconnected", Alert.Level.HIGH) }
+    private val encoderDisconnectAlerts = Array(moduleConstants.size) { Alert("Module $it Encoder Disconnected", Alert.Level.HIGH) }
     private var moduleErrorIndex = 0
 
     // OTHER

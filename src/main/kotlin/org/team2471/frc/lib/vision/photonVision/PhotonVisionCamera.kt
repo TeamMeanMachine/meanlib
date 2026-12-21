@@ -22,7 +22,7 @@ import org.wpilib.math.numbers.N8
 import org.wpilib.system.Timer
 import java.util.Optional
 
-class PhotonVisionCamera(
+class PhotonVisionCamera( // TODO: Field Struct and proto support. Perhaps send those through NT?
     override val cameraName: String,
     override val transform: Transform3d,
     private val pipelineConfigs: Array<PipelineConfig>
