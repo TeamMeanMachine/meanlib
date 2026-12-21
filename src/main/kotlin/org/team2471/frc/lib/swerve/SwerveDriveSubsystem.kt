@@ -376,7 +376,7 @@ abstract class SwerveDriveSubsystem(
 
     init {
         println("SwerveDriveSubsystem Initialization")
-        println("maxSpeed: ${maxSpeed.asFeetPerSecond.round(2)} f/s and maxAngularSpeed: ${maxAngularSpeed.asDegreesPerSecond.round(2)} deg/s")modules.forEach {
+        println("maxSpeed: ${maxSpeed.asFeetPerSecond.round(2)} f/s and maxAngularSpeed: ${maxAngularSpeed.asDegreesPerSecond.round(2)} deg/s")
 
         modules.forEach {
             it.steerMotor.modifyConfiguration {
