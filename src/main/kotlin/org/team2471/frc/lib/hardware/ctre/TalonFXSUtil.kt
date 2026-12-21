@@ -165,6 +165,21 @@ fun TalonFXSConfiguration.alternateFeedbackSensor(encoderID: Int, feedbackSensor
 }
 
 /**
+ * Use the motor rotor as the feedback sensor.
+ *
+ * Changes the RotorToSensorRatio to 1.0, doesn't modify the SensorToMechanismRatio.
+ *
+ * @see alternateFeedbackSensor
+ */
+fun TalonFXSConfiguration.useRotorFeedbackSensor(): TalonFXSConfiguration {
+    this.ExternalFeedback.apply {
+        ExternalFeedbackSensorSource = ExternalFeedbackSensorSourceValue.Commutation
+        RotorToSensorRatio = 1.0
+    }
+    return this
+}
+
+/**
  * The ratio of sensor rotations to the mechanism's output, where a ratio greater than 1 is a reduction.
  *
  * This is equivalent to the mechanism's gear ratio if the sensor is located on the input of a gearbox. If sensor is on the output of a gearbox, then this is typically set to 1.
@@ -178,6 +193,14 @@ fun TalonFXSConfiguration.sensorToMechanismRatio(sensorToMechanismRatio: Double)
     this.ExternalFeedback.SensorToMechanismRatio = sensorToMechanismRatio
     return this
 }
+
+/**
+ * The ratio of sensor rotations to the mechanism's output, where a ratio greater than 1 is a reduction.
+ *
+ * This is equivalent to the mechanism's gear ratio if the sensor is located on the input of a gearbox. If sensor is on the output of a gearbox, then this is typically set to 1.
+ */
+fun TalonFXSConfiguration.getSensorToMechanismRatio(): Double = this.ExternalFeedback.SensorToMechanismRatio
+
 /**
  * The ratio of motor rotor rotations to remote sensor rotations, where a ratio greater than 1 is a reduction.
  *
@@ -190,6 +213,12 @@ fun TalonFXSConfiguration.rotorToSensorRatio(rotorToSensorRatio: Double): TalonF
     this.ExternalFeedback.RotorToSensorRatio = rotorToSensorRatio
     return this
 }
+
+/**
+ * The ratio of motor rotor rotations to remote sensor rotations, where a ratio greater than 1 is a reduction.
+ */
+fun TalonFXSConfiguration.getRotorToSensorRatio(): Double = this.ExternalFeedback.RotorToSensorRatio
+
 
 /**
  * Wrap differential difference position error within [-0.5, +0.5) mechanism rotations.

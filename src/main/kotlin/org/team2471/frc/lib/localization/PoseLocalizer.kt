@@ -409,6 +409,7 @@ class PoseLocalizer(val allTargets: Array<Fiducial>, val cameras: List<QuixVisio
         // Evaluate each canidate
         var closestTagID = 0 // Is this the right initial value?
         var closestTagDist = Double.POSITIVE_INFINITY
+        var closestTagPose = Pose2d()
         targetedTags.forEach {
             val tag: Pose2d = it.pose.toPose2d()
             val tagDist: Double = tag.translation.getDistance(robotPose.translation)
@@ -416,8 +417,10 @@ class PoseLocalizer(val allTargets: Array<Fiducial>, val cameras: List<QuixVisio
             if (tagDist < closestTagDist) {
                 closestTagID = it.id
                 closestTagDist = tagDist
+                closestTagPose = it.pose.toPose2d()
             }
         }
+        Logger.recordOutput("closest tag pose", closestTagPose)
         return closestTagID
     }
 

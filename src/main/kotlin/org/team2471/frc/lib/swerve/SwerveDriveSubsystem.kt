@@ -63,6 +63,10 @@ import org.team2471.frc.lib.units.wrap
 import org.team2471.frc.lib.commands.PeriodicMechanism
 import org.team2471.frc.lib.hardware.ctre.coastMode
 import org.team2471.frc.lib.energy.BatteryLogger
+import org.team2471.frc.lib.hardware.ctre.getRotorToSensorRatio
+import org.team2471.frc.lib.hardware.ctre.modifyConfiguration
+import org.team2471.frc.lib.hardware.ctre.sensorToMechanismRatio
+import org.team2471.frc.lib.hardware.ctre.useRotorFeedbackSensor
 import org.team2471.frc.lib.hardware.ctre.brakeMode
 import org.team2471.frc.lib.hardware.ctre.refreshAll
 import org.team2471.frc.lib.units.asVolts
@@ -97,6 +101,7 @@ import org.wpilib.units.measure.Voltage
 import org.wpilib.util.Alert
 import kotlin.jvm.optionals.getOrNull
 import kotlin.math.abs
+import kotlin.math.absoluteValue
 import kotlin.math.hypot
 import kotlin.math.min
 
@@ -371,7 +376,16 @@ abstract class SwerveDriveSubsystem(
 
     init {
         println("SwerveDriveSubsystem Initialization")
-        println("maxSpeed: ${maxSpeed.asFeetPerSecond.round(2)} f/s and maxAngularSpeed: ${maxAngularSpeed.asDegreesPerSecond.round(2)} deg/s")
+        println("maxSpeed: ${maxSpeed.asFeetPerSecond.round(2)} f/s and maxAngularSpeed: ${maxAngularSpeed.asDegreesPerSecond.round(2)} deg/s")modules.forEach {
+
+        modules.forEach {
+            it.steerMotor.modifyConfiguration {
+                // Only read the steer CANcoder on initialization.
+                // Reconfigure steer motor to use the integrated rotor feedback sensor instead of fused/synced/remote CANcoder.
+                sensorToMechanismRatio(getRotorToSensorRatio()) // Swap rotorToSensor and sensorToMechanismRatio. This line must come before useRotorFeedbackSensor()
+                useRotorFeedbackSensor()
+            }
+        }
 
         // Register the telemetry loop function to be called during the odometry thread.
         // This function runs every time new swerve odometry data gets received. Every 4ms-1ms (depending on CAN bus speed)

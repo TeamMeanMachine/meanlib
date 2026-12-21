@@ -164,11 +164,16 @@ fun TalonFXConfiguration.alternateFeedbackSensor(encoderID: Int, feedbackSensorS
     return this
 }
 
-// TODO: CHANGE ME I SUCK
+/**
+ * Use the motor rotor as the feedback sensor.
+ *
+ * Changes the RotorToSensorRatio to 1.0, doesn't modify the SensorToMechanismRatio.
+ *
+ * @see alternateFeedbackSensor
+ */
 fun TalonFXConfiguration.useRotorFeedbackSensor(): TalonFXConfiguration {
     this.Feedback.apply {
         FeedbackSensorSource = FeedbackSensorSourceValue.RotorSensor
-        SensorToMechanismRatio = RotorToSensorRatio
         RotorToSensorRatio = 1.0
     }
     return this
@@ -188,6 +193,14 @@ fun TalonFXConfiguration.sensorToMechanismRatio(sensorToMechanismRatio: Double):
     this.Feedback.SensorToMechanismRatio = sensorToMechanismRatio
     return this
 }
+
+/**
+ * The ratio of sensor rotations to the mechanism's output, where a ratio greater than 1 is a reduction.
+ *
+ * This is equivalent to the mechanism's gear ratio if the sensor is located on the input of a gearbox. If sensor is on the output of a gearbox, then this is typically set to 1.
+ */
+fun TalonFXConfiguration.getSensorToMechanismRatio(): Double = this.Feedback.SensorToMechanismRatio
+
 /**
  * The ratio of motor rotor rotations to remote sensor rotations, where a ratio greater than 1 is a reduction.
  *
@@ -200,6 +213,11 @@ fun TalonFXConfiguration.rotorToSensorRatio(rotorToSensorRatio: Double): TalonFX
     this.Feedback.RotorToSensorRatio = rotorToSensorRatio
     return this
 }
+
+/**
+ * The ratio of motor rotor rotations to remote sensor rotations, where a ratio greater than 1 is a reduction.
+ */
+fun TalonFXConfiguration.getRotorToSensorRatio(): Double = this.Feedback.RotorToSensorRatio
 
 /**
  * Wrap differential difference position error within [-0.5, +0.5) mechanism rotations.
