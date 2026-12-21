@@ -1,5 +1,6 @@
 package org.team2471.frc.lib.logging
 
+import org.wpilib.networktables.NetworkTable
 import org.wpilib.networktables.NetworkTableInstance
 import org.wpilib.telemetry.TelemetryTable
 import org.wpilib.tunable.Tunable
@@ -9,6 +10,11 @@ import org.wpilib.tunable.Tunables
 
 //TODO DOCS
 fun <T> TelemetryTable.getTunable(name: String, initialValue: T, persistent: Boolean = false, tunableConfig: TunableConfig = TunableConfig(), onTune: (Tunable<T>) -> Unit = {}): Tunable<T> {
+    val tunableTable = Tunables.getTable(this.path)
+    return tunableTable.getTunable(name, initialValue, persistent, tunableConfig, onTune)
+}
+
+fun <T> NetworkTable.getTunable(name: String, initialValue: T, persistent: Boolean = false, tunableConfig: TunableConfig = TunableConfig(), onTune: (Tunable<T>) -> Unit = {}): Tunable<T> {
     val tunableTable = Tunables.getTable(this.path)
     return tunableTable.getTunable(name, initialValue, persistent, tunableConfig, onTune)
 }
@@ -49,5 +55,10 @@ inline fun <reified T> TunableTable.getTunable(name: String, noinline getter: ()
     val tunable = Tunable.create(getter, setter, T::class.java)
     this.publish(name, tunable)
     return tunable
+}
+
+inline fun <reified T> NetworkTable.getTunable(name: String, noinline getter: () -> T, noinline setter: (T) -> Unit): Tunable<T> {
+    val tunableTable = Tunables.getTable(this.path)
+    return tunableTable.getTunable(name, getter, setter)
 }
 
