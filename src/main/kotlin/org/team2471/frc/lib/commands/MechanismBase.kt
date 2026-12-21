@@ -9,7 +9,7 @@ import org.wpilib.driverstation.DriverStationErrors
  *
  * Adds an overwritable [defaultCommand] which can be easily used to set a default command.
  */
-open class MechanismBase(val mechanismName: String): PeriodicMechanism {
+open class MechanismBase(val mechanismName: String): PeriodicMechanism { // TODO: Decide if still needed. Change Default command stuff back to normal style
 
     override fun getName(): String = mechanismName
 
