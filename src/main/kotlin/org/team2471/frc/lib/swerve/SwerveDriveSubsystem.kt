@@ -101,7 +101,6 @@ import org.wpilib.units.measure.Voltage
 import org.wpilib.util.Alert
 import kotlin.jvm.optionals.getOrNull
 import kotlin.math.abs
-import kotlin.math.absoluteValue
 import kotlin.math.hypot
 import kotlin.math.min
 
@@ -588,7 +587,7 @@ abstract class SwerveDriveSubsystem(
     /**
      * Applies a 0v output to the drivetrain.
      */
-    fun stop() = drivePercentage(ChassisVelocities())
+    fun stopDrive() = drivePercentage(ChassisVelocities())
 
     /**
      * Set all the drive and steer motors to brake mode.
@@ -725,7 +724,7 @@ abstract class SwerveDriveSubsystem(
             driveAtAngle(wantedPose.rotation, wantedVelocity)
         }
 
-        stop() // Stop driving
+        stopDrive() // Stop driving
         Logger.recordOutput("Drive/DriveToPoint/Point", Pose2d())
     }
 
@@ -781,7 +780,7 @@ abstract class SwerveDriveSubsystem(
             Logger.recordOutput("Drive/AutoPilot/Target", wantedPose)
         }
 
-        stop()
+        stopDrive()
         Logger.recordOutput("Drive/AutoPilot/Target", Pose2d())
     }
 
@@ -960,7 +959,7 @@ abstract class SwerveDriveSubsystem(
 
             if (exitSupplier(percentComplete, error)) { // Exit path?
                 println("Finished driveAlongChoreoPath at ${(t / totalTime * 100.0).round(2)}% done")
-                stop()
+                this.stop()
             } else {
                 // Keep running path
                 val pathSpeeds = sample.chassisSpeeds
@@ -1011,7 +1010,7 @@ abstract class SwerveDriveSubsystem(
             )
         } else {
             // Final sample is null, so stop the robot
-            stop()
+            stopDrive()
         }
 
         // Publish empty data to show that the path is done
