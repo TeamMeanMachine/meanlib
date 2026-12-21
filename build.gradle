@@ -74,6 +74,10 @@ detekt {
     ignoreFailures = false
 }
 
+tasks.named("detektMain", dev.detekt.gradle.Detekt).configure {
+    freeCompilerArgs.addAll(["-Xcontext-parameters", "-Xreturn-value-checker=full"])
+}
+
 tasks.withType(JavaExec).configureEach {
     dependsOn(tasks.named("detektMain"))
 }
@@ -93,8 +97,13 @@ tasks.withType(JavaCompile).configureEach {
 sourceSets.configureEach { sourceSet ->
     tasks.named(sourceSet.compileJavaTaskName, JavaCompile).configure { compileTask ->
 
-        // Preserve the complete compile classpath for IntelliJ's Gradle import.
-        def fullClasspath = sourceSet.compileClasspath
+        def kotlinCompileTask = tasks.named(sourceSet.getCompileTaskName("kotlin"))
+        def kotlinOutput = files(kotlinCompileTask.get().destinationDirectory)
+        compileTask.dependsOn(kotlinCompileTask)
+
+        // Preserve the complete compile classpath and Kotlin output for IntelliJ's Gradle import.
+        def dependencyClasspath = sourceSet.compileClasspath
+        def fullClasspath = dependencyClasspath + kotlinOutput
         compileTask.classpath = fullClasspath
 
         // Remove GradleRIO's module argument provider.
@@ -109,13 +118,13 @@ sourceSets.configureEach { sourceSet ->
 
         if (!wpiProviders.isEmpty()) {
             compileTask.doFirst {
-                def modular = fullClasspath.filter {
+                def modular = dependencyClasspath.filter {
                     org.wpilib.gradlerio.wpi.WPIModulesPlugin.isModuleLike(it, project)
                 }
 
-                def nonmodular = fullClasspath.filter {
+                def nonmodular = dependencyClasspath.filter {
                     !org.wpilib.gradlerio.wpi.WPIModulesPlugin.isModuleLike(it, project)
-                }
+                } + kotlinOutput
 
                 // Keep modular dependencies off the ordinary classpath.
                 compileTask.classpath = nonmodular
