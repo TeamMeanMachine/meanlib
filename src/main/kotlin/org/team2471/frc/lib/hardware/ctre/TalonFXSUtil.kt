@@ -17,6 +17,7 @@ import com.ctre.phoenix6.signals.StaticFeedforwardSignValue
 import org.wpilib.driverstation.DriverStationErrors
 import kotlinx.coroutines.GlobalScope
 import org.team2471.frc.lib.environment.isReal
+import org.team2471.frc.lib.hardware.CANDevice
 
 /**
  * Add a follower to the main motor and applies the master's configuration.
@@ -58,6 +59,20 @@ fun TalonFXS.addFollower(followerID: Int, motorAlignment: MotorAlignmentValue = 
  * @see MotorAlignmentValue
  */
 fun TalonFXS.addFollower(follower: TalonFXS, motorAlignment: MotorAlignmentValue = MotorAlignmentValue.Aligned) = this.addFollower(follower.deviceID, motorAlignment)
+
+/**
+ * Add a follower to the main motor and applies the master's configuration.
+ *
+ * Make sure to call this function AFTER configuring the master motor.
+ * If the master motor's configuration changes after this function is called, the follower configuration will NOT update to match the master motor.
+ *
+ * @param follower The follower motor.
+ * @param motorAlignment Relationship between this motor and the master motor direction.
+ *
+ * @see Follower
+ * @see MotorAlignmentValue
+ */
+fun TalonFXS.addFollower(follower: CANDevice, motorAlignment: MotorAlignmentValue = MotorAlignmentValue.Aligned) = this.addFollower(follower.id, motorAlignment)
 
 /**
  * Set the supply current limits.

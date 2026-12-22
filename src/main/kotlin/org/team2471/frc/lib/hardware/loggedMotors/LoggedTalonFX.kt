@@ -7,9 +7,11 @@ import org.team2471.frc.lib.units.volts
 import org.littletonrobotics.junction.Logger
 import org.team2471.frc.lib.environment.isReplay
 import org.team2471.frc.lib.environment.isSim
+import org.team2471.frc.lib.hardware.loggedMotors.LoggedTalonFXS
 import org.team2471.frc.lib.units.radians
 import org.team2471.frc.lib.units.radiansPerSecond
 import org.team2471.frc.lib.units.radiansPerSecondSquared
+import org.wpilib.hardware.bus.CANPort
 import org.wpilib.math.system.DCMotor
 import org.wpilib.math.system.Models
 import org.wpilib.simulation.DCMotorSim
@@ -23,7 +25,7 @@ import org.wpilib.simulation.DCMotorSim
  * @see TalonFX
  * @see DCMotorSim
  */
-class LoggedTalonFX(id: Int, canBus: CANBus = CANBus()): TalonFX(id, canBus), LoggedMotor {
+class LoggedTalonFX(id: Int, canBus: CANBus): TalonFX(id, canBus), LoggedMotor {
     private var motor: DCMotor? = null
     private var motorPhysicsSim: DCMotorSim? = null
 
@@ -34,6 +36,8 @@ class LoggedTalonFX(id: Int, canBus: CANBus = CANBus()): TalonFX(id, canBus), Lo
     private val accelerationStatusSignal = getAcceleration(false)
     private val supplyVoltageStatusSignal = getSupplyVoltage(false)
     private val loggingStatusSignals = listOf(positionStatusSignal, velocityStatusSignal, accelerationStatusSignal, supplyVoltageStatusSignal)
+
+    constructor(id: Int, canPort: CANPort): this(id, CANBus(canPort))
 
     init {
         MasterMotor.addMotor(this)

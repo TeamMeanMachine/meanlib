@@ -11,6 +11,7 @@ import com.revrobotics.spark.SparkMax
 import com.revrobotics.spark.config.MAXMotionConfig
 import com.revrobotics.spark.config.SparkBaseConfig
 import com.revrobotics.spark.config.SparkMaxConfig
+import org.team2471.frc.lib.hardware.CANDevice
 
 /**
  * Applies a factory default configuration to a [SparkBase] motor like [SparkMax] or [SparkFlex].
@@ -61,10 +62,28 @@ fun SparkMax.addFollower(followerID: Int, invert: Boolean = false) = this.addFol
  *
  * If you need to change follower configurations, create another [SparkMax] or [SparkFlex] motor object and apply the configuration to it
  *
+ * @param follower The CANDevice of a [SparkMax] follower motor.
+ * @param invert Set the follower to output opposite of the leader.
+ */
+fun SparkMax.addFollower(follower: CANDevice, invert: Boolean = false) = this.addFollower(SparkMax(this.canPort, follower.id, this.motorType), invert)
+/**
+ * Add a follower to the main motor. Does NOT apply the master's configuration.
+ *
+ * If you need to change follower configurations, create another [SparkMax] or [SparkFlex] motor object and apply the configuration to it
+ *
  * @param followerID The CAN ID of a [SparkFlex] follower motor.
  * @param invert Set the follower to output opposite of the leader.
  */
 fun SparkFlex.addFollower(followerID: Int, invert: Boolean = false) = this.addFollower(SparkFlex(this.canPort, followerID, this.motorType), invert)
+/**
+ * Add a follower to the main motor. Does NOT apply the master's configuration.
+ *
+ * If you need to change follower configurations, create another [SparkMax] or [SparkFlex] motor object and apply the configuration to it
+ *
+ * @param follower The CANDevice of a [SparkFlex] follower motor.
+ * @param invert Set the follower to output opposite of the leader.
+ */
+fun SparkFlex.addFollower(follower: CANDevice, invert: Boolean = false) = this.addFollower(SparkFlex(this.canPort, follower.id, this.motorType), invert)
 
 /**
  * Set motor neutral mode to brake.
