@@ -1,5 +1,6 @@
 package org.team2471.frc.lib.math
 
+import org.team2471.frc.lib.environment.LOOP_PERIOD
 import org.team2471.frc.lib.units.asMeters
 import org.team2471.frc.lib.units.asRotation2d
 import org.wpilib.math.geometry.Pose2d
@@ -125,7 +126,7 @@ fun findClosestPointOnCircle(center: Translation2d, radius: Distance, referenceP
 
 fun Double.coerceInDynamic(oneLimit: Double, twoLimit: Double) = this.coerceIn(min(oneLimit, twoLimit), max(oneLimit, twoLimit))
 
-fun interpTo(from: Double, to: Double, speed: Double, dt: Double = 0.01): Double {
+fun interpTo(from: Double, to: Double, speed: Double, dt: Double = LOOP_PERIOD): Double {
     return from + (to - from) * dt * speed
 }
 

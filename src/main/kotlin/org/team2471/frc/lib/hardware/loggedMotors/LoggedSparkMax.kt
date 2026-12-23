@@ -3,6 +3,7 @@ package org.team2471.frc.lib.hardware.loggedMotors
 import com.revrobotics.sim.SparkMaxSim
 import com.revrobotics.spark.SparkMax
 import org.littletonrobotics.junction.Logger
+import org.team2471.frc.lib.environment.LOOP_PERIOD
 import org.team2471.frc.lib.environment.isReplay
 import org.team2471.frc.lib.environment.isSim
 import org.team2471.frc.lib.units.asRPM
@@ -68,14 +69,14 @@ class LoggedSparkMax(id: Int, canBus: CANPort, type: MotorType): SparkMax(canBus
             if (motorPhysicsSim != null) {
                 // Update motor sim
                 motorPhysicsSim!!.inputVoltage = sparkMaxSim.appliedOutput * sparkMaxSim.busVoltage
-                motorPhysicsSim!!.update(0.01)
+                motorPhysicsSim!!.update(LOOP_PERIOD)
                 val position = motorPhysicsSim!!.angularPosition.radians
                 val limitedPosition = position.coerceIn(simMinPosition.radians, simMaxPosition.radians)
                 if (limitedPosition != position) {
                     motorPhysicsSim!!.setState(limitedPosition.asRadians, 0.0)
                 }
 
-                sparkMaxSim.iterate(motorPhysicsSim!!.angularVelocity, 12.0, 0.01)
+                sparkMaxSim.iterate(motorPhysicsSim!!.angularVelocity, 12.0, LOOP_PERIOD)
             }
 
             // Log motor outputs

@@ -61,6 +61,7 @@ import org.team2471.frc.lib.commands.PeriodicMechanism
 import org.team2471.frc.lib.commands.onExit
 import org.team2471.frc.lib.hardware.ctre.coastMode
 import org.team2471.frc.lib.energy.BatteryLogger
+import org.team2471.frc.lib.environment.LOOP_PERIOD
 import org.team2471.frc.lib.hardware.ctre.getRotorToSensorRatio
 import org.team2471.frc.lib.hardware.ctre.modifyConfiguration
 import org.team2471.frc.lib.hardware.ctre.sensorToMechanismRatio
@@ -113,6 +114,7 @@ abstract class SwerveDriveSubsystem(
     { deviceId: Int, canbus: CANBus -> LoggedTalonFX(deviceId, canbus) }, // Steer
     { deviceId: Int, canbus: CANBus -> CANcoder(deviceId, canbus) }, // Encoder
     driveConstants,
+    if (isSim) 50.0 else 0.0,
     *moduleConstants
 ), PeriodicMechanism {
 
@@ -215,7 +217,7 @@ abstract class SwerveDriveSubsystem(
     var jerk = Translation2d(0.0, 0.0)
         private set
 
-    private var prevTime = -0.01
+    private var prevTime = -LOOP_PERIOD
 
     /** Stores the velocity and angle of each swerve module. */
     @get:AutoLogOutput(key = "Drive/State/Modules/ModuleStates")
@@ -980,7 +982,7 @@ abstract class SwerveDriveSubsystem(
         timer.start()
 
         periodic {
-            val t = min(timer.get() + 0.01, totalTime) //added 0.01 to start moving 1 frame faster
+            val t = min(timer.get() + LOOP_PERIOD, totalTime) //added one loop period to start moving 1 frame faster
             LoopLogger.record("DriveAlongPath time")
             val percentComplete = t / totalTime
             val currentPose = poseSupplier()
@@ -1036,7 +1038,7 @@ abstract class SwerveDriveSubsystem(
         }
 
         // Stopped driving path. Apply final sample if we are at the end.
-        val endTime = timer.get() + 0.01
+        val endTime = timer.get() + LOOP_PERIOD
         if (endTime / totalTime >= 1.0) {
             // If the final sample doesn't exist, apply zero speeds.
             val finalSample = path.getFinalSample(flipChoreoPaths).getOrNull() ?: zeroSwerveSample
@@ -1111,7 +1113,7 @@ abstract class SwerveDriveSubsystem(
 
     override fun simulationPeriodic() {
         LoopLogger.record("Drive Sim periodic")
-        updateSimState(0.01, 12.0)
+        updateSimState(LOOP_PERIOD, 12.0)
 //            if (mapleSimDrivetrain != null) { TODO MAPLESIM (whole if statement)
 //                QuixVisionSim.updatePose(mapleSimDrivetrain!!.actualPoseInSimulationWorld)
 //                Logger.recordOutput("Drive/MapleSim/ActualPose", mapleSimDrivetrain!!.actualPoseInSimulationWorld)

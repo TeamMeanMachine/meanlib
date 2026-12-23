@@ -8,6 +8,7 @@ package org.team2471.frc.lib.energy
 
 import org.littletonrobotics.junction.AutoLog
 import org.littletonrobotics.junction.Logger
+import org.team2471.frc.lib.environment.LOOP_PERIOD
 import org.wpilib.driverstation.RobotState
 import org.wpilib.math.filter.Debouncer
 import org.wpilib.system.RobotController
@@ -95,7 +96,7 @@ object FindAmpsManager {
                 if (calculatedBudget < driveBudget) {
                     calculatedBudget
                 } else {
-                    calculatedBudget.coerceAtMost(driveBudget + 50.0 * 0.01)
+                    calculatedBudget.coerceAtMost(driveBudget + 50.0 * LOOP_PERIOD)
                 }
         }
         driveBudget = max(0.0, driveBudget)

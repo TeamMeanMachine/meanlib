@@ -3,6 +3,7 @@ package org.team2471.frc.lib.coroutines
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.yield
 import org.team2471.frc.lib.commands.PeriodicScope
+import org.team2471.frc.lib.environment.LOOP_PERIOD
 import org.wpilib.driverstation.DriverStationErrors
 import org.wpilib.system.Timer
 import org.wpilib.system.Watchdog
@@ -16,13 +17,13 @@ import kotlin.time.Duration.Companion.seconds
  * Note that if [PeriodicScope.stop] is called the body will continue to run to the end of the loop. If your
  * intention is to exit the code early, insert a return after calling [PeriodicScope.stop].
  *
- * The [period] parameter defaults to 0.01 seconds, or 10 milliseconds.
+ * The [period] parameter defaults to [org.team2471.frc.lib.environment.LOOP_PERIOD] seconds.
  *
  * If the [body] takes longer than the [period] to complete, a warning is printed. This can
  * be disabled by setting the [watchOverrun] parameter to false.
  */
 suspend inline fun periodicSuspend(
-    period: Double = 0.01,
+    period: Double = LOOP_PERIOD,
     watchOverrun: Boolean = false,
     crossinline body: PeriodicScope.() -> Unit
 ) {

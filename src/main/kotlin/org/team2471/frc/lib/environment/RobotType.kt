@@ -30,3 +30,5 @@ val demoSpeed: Double
     get() = demoSpeedTunable.get().coerceIn(0.0, 1.0)
 val demoMode: Boolean
     get() = demoSpeed < 1.0
+
+const val LOOP_PERIOD = 0.01

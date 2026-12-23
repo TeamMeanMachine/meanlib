@@ -7,6 +7,7 @@
 package org.team2471.frc.lib.energy
 
 import org.littletonrobotics.junction.Logger
+import org.team2471.frc.lib.environment.LOOP_PERIOD
 import org.wpilib.math.interpolation.InterpolatingDoubleTreeMap
 import kotlin.math.exp
 import kotlin.math.ln
@@ -48,7 +49,7 @@ class BreakerModel internal constructor(niceness: Double) {
     }
 
     fun update(current: Double) {
-        val dt = 0.01
+        val dt = LOOP_PERIOD
         val normalizedI = current / I_RATED
 
         val cooling: Boolean

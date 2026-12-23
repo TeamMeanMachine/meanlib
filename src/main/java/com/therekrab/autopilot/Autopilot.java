@@ -3,6 +3,7 @@ package com.therekrab.autopilot;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.ChassisVelocities;import org.wpilib.units.measure.LinearVelocity;import static org.wpilib.units.Units.*;
+import static org.team2471.frc.lib.environment.RobotTypeKt.LOOP_PERIOD;
 
 /**
  * Autopilot is a class that tries to drive a target to a goal in 2-D space.
@@ -16,7 +17,7 @@ import org.wpilib.math.kinematics.ChassisVelocities;import org.wpilib.units.meas
 public class Autopilot {
   private APProfile profile;
 
-  private final double dt = 0.010;
+  private final double dt = LOOP_PERIOD;
 
   /**
    * Constructs an Autopilot from a given profile. This is the profile that the autopilot will use

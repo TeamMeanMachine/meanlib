@@ -15,6 +15,7 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import org.team2471.frc.lib.coroutines.periodicSuspend
+import org.team2471.frc.lib.environment.LOOP_PERIOD
 import org.team2471.frc.lib.environment.isSim
 import org.wpilib.driverstation.DriverStationErrors
 import org.wpilib.math.kinematics.SwerveModuleVelocity
@@ -26,7 +27,7 @@ object PhoenixUtil {
 
     init {
         GlobalScope.launch {
-            periodicSuspend(0.01) {
+            periodicSuspend(LOOP_PERIOD) {
                 backingRunnableQueue.removeFirstOrNull()?.invoke()
             }
         }
