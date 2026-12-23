@@ -28,7 +28,7 @@ import org.wpilib.simulation.DCMotorSim
  * @see TalonFX
  * @see DCMotorSim
  */
-class LoggedTalonFX(id: Int, canBus: CANBus): TalonFX(id, canBus), LoggedMotor {
+class LoggedTalonFX(id: Int, canBus: CANBus): TalonFX(if (id == -1 && isSim) MasterMotor.numMotors else id, if (id == -1 && isSim) CANBus("DummyMotors") else canBus), LoggedMotor { // ID of -1 is disabled in real life but enabled in sim.
     private var motorPhysicsSim: DCMotorSim? = null
     private var simGearing = 1.0
     private var simDirectionSign = 1.0
