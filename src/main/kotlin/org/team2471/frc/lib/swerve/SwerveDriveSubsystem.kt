@@ -4,8 +4,10 @@ import choreo.trajectory.SwerveSample
 import choreo.trajectory.Trajectory
 import com.ctre.phoenix6.BaseStatusSignal
 import com.ctre.phoenix6.CANBus
+import com.ctre.phoenix6.SignalLogger
 import com.ctre.phoenix6.StatusSignalCollection
 import com.ctre.phoenix6.configs.CANcoderConfiguration
+import com.ctre.phoenix6.configs.Pigeon2Configuration
 import com.ctre.phoenix6.configs.TalonFXConfiguration
 import com.ctre.phoenix6.hardware.CANcoder
 import com.ctre.phoenix6.hardware.Pigeon2
@@ -37,6 +39,7 @@ import org.team2471.frc.lib.units.asMeters
 import org.team2471.frc.lib.units.asMetersPerSecond
 import org.team2471.frc.lib.units.asRadiansPerSecond
 import org.team2471.frc.lib.units.asRotation2d
+import org.team2471.frc.lib.units.asVolts
 import org.team2471.frc.lib.units.centimeters
 import org.team2471.frc.lib.units.degrees
 import org.team2471.frc.lib.units.degreesPerSecond
@@ -47,6 +50,7 @@ import org.team2471.frc.lib.units.radiansPerSecond
 import org.team2471.frc.lib.logging.LoopLogger
 import org.team2471.frc.lib.commands.periodic
 import org.team2471.frc.lib.commands.command
+import org.team2471.frc.lib.control.fullRoutineCommand
 import org.team2471.frc.lib.environment.isReal
 import org.team2471.frc.lib.environment.isRedAlliance
 import org.team2471.frc.lib.environment.isSim
@@ -70,8 +74,10 @@ import org.team2471.frc.lib.hardware.ctre.brakeMode
 import org.team2471.frc.lib.hardware.ctre.refreshAll
 import org.team2471.frc.lib.units.metersPerSecondSquared
 import org.team2471.frc.lib.units.volts
+import org.team2471.frc.lib.units.voltsPerSecond
 import org.team2471.frc.lib.vision.QuixVisionSim
 import org.wpilib.command3.Command
+import org.wpilib.command3.sysid.SysIdRoutine
 import org.wpilib.driverstation.DriverStationErrors
 import org.wpilib.driverstation.RobotState
 import org.wpilib.math.controller.PIDController
@@ -85,6 +91,7 @@ import org.wpilib.math.kinematics.SwerveModuleVelocity
 import org.wpilib.preferences.Preferences
 import org.wpilib.system.Timer
 import org.wpilib.units.LinearAccelerationUnit
+import org.wpilib.units.Units
 import org.wpilib.units.measure.Angle
 import org.wpilib.units.measure.AngularVelocity
 import org.wpilib.units.measure.Distance
@@ -93,6 +100,7 @@ import org.wpilib.units.measure.LinearVelocity
 import org.wpilib.units.measure.Time
 import org.wpilib.units.measure.Velocity
 import org.wpilib.units.measure.Voltage
+import org.wpilib.sysid.SysIdRoutineLog
 import org.wpilib.util.Alert
 import kotlin.jvm.optionals.getOrNull
 import kotlin.math.abs
@@ -107,12 +115,13 @@ import kotlin.math.min
  * Implements [PeriodicMechanism], a more low-level version of [MechanismBase]. But has the same functionality of both.
  */
 abstract class SwerveDriveSubsystem(
-    driveConstants: SwerveDrivetrainConstants,
+    driveConstants: SwerveDrivetrainConstants<Pigeon2Configuration>,
     vararg val moduleConstants: SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
-): SwerveDrivetrain<LoggedTalonFX, LoggedTalonFX, CANcoder>(
+): SwerveDrivetrain<LoggedTalonFX, LoggedTalonFX, CANcoder, Pigeon2>(
     { deviceId: Int, canbus: CANBus -> LoggedTalonFX(deviceId, canbus) }, // Drive
     { deviceId: Int, canbus: CANBus -> LoggedTalonFX(deviceId, canbus) }, // Steer
     { deviceId: Int, canbus: CANBus -> CANcoder(deviceId, canbus) }, // Encoder
+    { deviceId: Int, canbus: CANBus -> Pigeon2(deviceId, canbus) },
     driveConstants,
     if (isSim) 50.0 else 0.0,
     *moduleConstants
@@ -260,7 +269,7 @@ abstract class SwerveDriveSubsystem(
         get() = savedState.FailedDaqs
 
     private val gyro: Pigeon2
-        get() = pigeon2
+        get() = pigeon
 
     @get:AutoLogOutput(key = "Drive/Gyro/isConnected")
     val gyroConnected: Boolean
@@ -1092,7 +1101,80 @@ abstract class SwerveDriveSubsystem(
         )
     }
 
-    //TODO: add back sysid. Look in git. And the shortcut. Beta 1
+    private val translationSysIdRoutine = SysIdRoutine(
+        SysIdRoutine.Config(
+            1.0.voltsPerSecond,
+            7.0.volts,
+            2.0.seconds
+        ) { state: SysIdRoutineLog.State ->
+            SignalLogger.writeString("SysIdTranslation_State", state.toString())
+            Logger.recordOutput("SysIdTranslation_State", state.toString())
+        },
+        SysIdRoutine.SysIdMechanism({ output: Voltage ->
+            modules.forEachIndexed { i, module ->
+                Logger.recordOutput(
+                    "SysID/Translation/motor${i}Position",
+                    module.driveMotor.position.valueAsDouble + (Math.random() - 0.5) * 0.0001
+                )
+                Logger.recordOutput(
+                    "SysID/Translation/motor${i}Velocity",
+                    module.driveMotor.velocity.valueAsDouble + (Math.random() - 0.5) * 0.0001
+                )
+                Logger.recordOutput(
+                    "SysID/Translation/motor${i}Volts Applied",
+                    module.driveMotor.motorVoltage.valueAsDouble + (Math.random() - 0.5) * 0.0001
+                )
+            }
+            setControl(SysIdSwerveTranslation().withVoltage(output))
+        }, null, this)
+    )
+
+    private val rotationSysIdRoutine = SysIdRoutine(
+        SysIdRoutine.Config(
+            Units.Volts.of(Math.PI / 6).per(Units.Second),
+            Math.PI.volts,
+            5.0.seconds
+        ) { state: SysIdRoutineLog.State ->
+            SignalLogger.writeString("SysIdRotation_State", state.toString())
+            Logger.recordOutput("SysIdRotation_State", state.toString())
+        },
+        SysIdRoutine.SysIdMechanism({ output: Voltage ->
+            setControl(SysIdSwerveRotation().withRotationalRate(output.asVolts))
+            SignalLogger.writeDouble("Rotational_Rate", output.asVolts + (Math.random() - 0.5) * 0.0001)
+            Logger.recordOutput("Rotational_Rate", output.asVolts + (Math.random() - 0.5) * 0.0001)
+            Logger.recordOutput("SysID/Rotation/yaw", gyro.yaw.valueAsDouble + (Math.random() - 0.5) * 0.0001)
+            Logger.recordOutput("SysID/Rotation/yawRate", gyro.angularVelocityZWorld.valueAsDouble + (Math.random() - 0.5) * 0.0001)
+        }, null, this)
+    )
+
+    private val steerSysIdRoutine = SysIdRoutine(
+        SysIdRoutine.Config(
+            1.0.voltsPerSecond,
+            7.0.volts,
+            10.0.seconds
+        ) { state: SysIdRoutineLog.State ->
+            SignalLogger.writeString("SysIdSteer_State", state.toString())
+            Logger.recordOutput("SysIdSteer_State", state.toString())
+        },
+        SysIdRoutine.SysIdMechanism({ output: Voltage ->
+            setControl(SysIdSwerveSteerGains().withVoltage(output))
+        }, null, this)
+    )
+
+    fun sysIDTranslationDynamicCmd(direction: SysIdRoutine.Direction): Command = translationSysIdRoutine.dynamic(direction)
+    fun sysIDTranslationQuasistaticCmd(direction: SysIdRoutine.Direction): Command = translationSysIdRoutine.quasistatic(direction)
+    fun sysIDRotationDynamicCmd(direction: SysIdRoutine.Direction): Command = rotationSysIdRoutine.dynamic(direction)
+    fun sysIDRotationQuasistaticCmd(direction: SysIdRoutine.Direction): Command = rotationSysIdRoutine.quasistatic(direction)
+    fun sysIDSteerDynamicCmd(direction: SysIdRoutine.Direction): Command = steerSysIdRoutine.dynamic(direction)
+    fun sysIDSteerQuasistaticCmd(direction: SysIdRoutine.Direction): Command = steerSysIdRoutine.quasistatic(direction)
+
+    fun sysIDTranslationAllCmd(): Command = translationSysIdRoutine.fullRoutineCommand("sysIDTranslationAll")
+    fun sysIDRotationAllCmd(): Command = rotationSysIdRoutine.fullRoutineCommand("sysIDRotationAll")
+    fun sysIDSteerAllCmd(): Command = steerSysIdRoutine.fullRoutineCommand("sysIDSteerAll")
+
+    fun sysIDTranslationAll(): Command = sysIDTranslationAllCmd()
+    fun sysIDRotationAll(): Command = sysIDRotationAllCmd()
+    fun sysIDSteerAll(): Command = sysIDSteerAllCmd()
 
     // SIM
 //    var mapleSimDrivetrain: MapleSimCTRESwerveDrivetrain? = if (isReal || !useMapleSim) null else MapleSimCTRESwerveDrivetrain(150.0.pounds, 34.25.inches, 34.25.inches, pose, pigeon2.simState, *moduleConstants) TODO MAPLESIM

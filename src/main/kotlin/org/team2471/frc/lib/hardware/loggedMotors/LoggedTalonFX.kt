@@ -10,7 +10,6 @@ import org.littletonrobotics.junction.Logger
 import org.team2471.frc.lib.environment.LOOP_PERIOD
 import org.team2471.frc.lib.environment.isReplay
 import org.team2471.frc.lib.environment.isSim
-import org.team2471.frc.lib.hardware.loggedMotors.LoggedTalonFXS
 import org.team2471.frc.lib.units.radians
 import org.team2471.frc.lib.units.asRadians
 import org.team2471.frc.lib.units.radiansPerSecond
@@ -73,7 +72,7 @@ class LoggedTalonFX(id: Int, canBus: CANBus): TalonFX(id, canBus), LoggedMotor {
         }
 
         if (isSim) {
-            motorPhysicsSim = DCMotorSim(Models.singleJointedArmFromPhysicalConstants(motor, moi, simGearing), motor).apply {
+            motorPhysicsSim = DCMotorSim(Models.angularPositionFromPhysicalConstants(motor, moi, simGearing), motor).apply {
                 setState(0.0, 0.0)
             }
         }

@@ -73,7 +73,7 @@ class LoggedTalonFXS(id: Int, canBus: CANBus): TalonFXS(id, canBus), LoggedMotor
         }
 
         if (isSim) {
-            motorPhysicsSim = DCMotorSim(Models.singleJointedArmFromPhysicalConstants(motor, moi, simGearing), motor).apply {
+            motorPhysicsSim = DCMotorSim(Models.angularPositionFromPhysicalConstants(motor, moi, simGearing), motor).apply {
                 setState(0.0, 0.0)
             }
         }

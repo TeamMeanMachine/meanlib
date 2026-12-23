@@ -36,7 +36,7 @@ class LoggedSparkMax(id: Int, canBus: CANPort, type: MotorType): SparkMax(canBus
     private var simMinPosition = Double.NEGATIVE_INFINITY
     private var simMaxPosition = Double.POSITIVE_INFINITY
 
-    private var sparkMaxSim = SparkMaxSim(this, DCMotor.getNEO(1))
+    private var sparkMaxSim = SparkMaxSim(this, DCMotor.getNeo(1))
 
     val loggedInputs = MotorInputsAutoLogged()
 
@@ -51,7 +51,7 @@ class LoggedSparkMax(id: Int, canBus: CANPort, type: MotorType): SparkMax(canBus
         simMaxPosition = maxPosition
 
         if (isSim) {
-            motorPhysicsSim = DCMotorSim(Models.singleJointedArmFromPhysicalConstants(motor, moi, 1.0), motor).apply {
+            motorPhysicsSim = DCMotorSim(Models.angularPositionFromPhysicalConstants(motor, moi, 1.0), motor).apply {
                 setState(0.0, 0.0)
             }
             sparkMaxSim = SparkMaxSim(this, motor)
