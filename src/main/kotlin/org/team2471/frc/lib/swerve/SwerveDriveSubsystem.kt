@@ -4,7 +4,6 @@ import choreo.trajectory.SwerveSample
 import choreo.trajectory.Trajectory
 import com.ctre.phoenix6.BaseStatusSignal
 import com.ctre.phoenix6.CANBus
-import com.ctre.phoenix6.SignalLogger
 import com.ctre.phoenix6.StatusSignalCollection
 import com.ctre.phoenix6.configs.CANcoderConfiguration
 import com.ctre.phoenix6.configs.TalonFXConfiguration
@@ -60,7 +59,6 @@ import org.team2471.frc.lib.units.seconds
 import org.team2471.frc.lib.units.wrap
 import org.team2471.frc.lib.commands.PeriodicMechanism
 import org.team2471.frc.lib.commands.onExit
-import org.team2471.frc.lib.control.fullRoutineCommand
 import org.team2471.frc.lib.hardware.ctre.coastMode
 import org.team2471.frc.lib.energy.BatteryLogger
 import org.team2471.frc.lib.hardware.ctre.getRotorToSensorRatio
@@ -69,13 +67,10 @@ import org.team2471.frc.lib.hardware.ctre.sensorToMechanismRatio
 import org.team2471.frc.lib.hardware.ctre.useRotorFeedbackSensor
 import org.team2471.frc.lib.hardware.ctre.brakeMode
 import org.team2471.frc.lib.hardware.ctre.refreshAll
-import org.team2471.frc.lib.units.asVolts
 import org.team2471.frc.lib.units.metersPerSecondSquared
 import org.team2471.frc.lib.units.volts
-import org.team2471.frc.lib.units.voltsPerSecond
 import org.team2471.frc.lib.vision.QuixVisionSim
 import org.wpilib.command3.Command
-import org.wpilib.command3.sysid.SysIdRoutine
 import org.wpilib.driverstation.DriverStationErrors
 import org.wpilib.driverstation.RobotState
 import org.wpilib.math.controller.PIDController
@@ -87,10 +82,8 @@ import org.wpilib.math.kinematics.ChassisVelocities
 import org.wpilib.math.kinematics.SwerveModulePosition
 import org.wpilib.math.kinematics.SwerveModuleVelocity
 import org.wpilib.preferences.Preferences
-import org.wpilib.sysid.SysIdRoutineLog
 import org.wpilib.system.Timer
 import org.wpilib.units.LinearAccelerationUnit
-import org.wpilib.units.Units
 import org.wpilib.units.measure.Angle
 import org.wpilib.units.measure.AngularVelocity
 import org.wpilib.units.measure.Distance
@@ -352,10 +345,10 @@ abstract class SwerveDriveSubsystem(
         get() = choreoPathsStartOnRed != isRedAlliance
 
     // ALERTS
-    private val gyroDisconnectedAlert = Alert("Gyro Disconnected", Alert.Level.HIGH)
-    private val driveDisconnectAlerts = Array(moduleConstants.size) { Alert("Module $it Drive Motor Disconnected", Alert.Level.HIGH) }
-    private val steerDisconnectAlerts = Array(moduleConstants.size) { Alert("Module $it Steer Motor Disconnected", Alert.Level.HIGH) }
-    private val encoderDisconnectAlerts = Array(moduleConstants.size) { Alert("Module $it Encoder Disconnected", Alert.Level.HIGH) }
+    private val gyroDisconnectedAlert = Alert("gyroDisconnectedAlert", "Gyro Disconnected", Alert.Level.HIGH)
+    private val driveDisconnectAlerts = Array(moduleConstants.size) { Alert("driveDisconnect module $it", "Module $it Drive Motor Disconnected", Alert.Level.HIGH) }
+    private val steerDisconnectAlerts = Array(moduleConstants.size) { Alert("steerDisconnect module $it", "Module $it Steer Motor Disconnected", Alert.Level.HIGH) }
+    private val encoderDisconnectAlerts = Array(moduleConstants.size) { Alert("encoderDisconnect module $it", "Module $it Encoder Disconnected", Alert.Level.HIGH) }
     private var moduleErrorIndex = 0
 
     // OTHER
@@ -730,7 +723,7 @@ abstract class SwerveDriveSubsystem(
             val wantedPose = wantedPose()
             val currentPose = poseSupplier()
             val poseError = wantedPose.minus(currentPose)
-            val translationError = poseError.translation
+            val translationError = wantedPose.translation - currentPose.translation
             val distanceError = translationError.norm.meters
             val headingError = poseError.rotation.measure
 
@@ -1012,7 +1005,7 @@ abstract class SwerveDriveSubsystem(
             val moduleForcesY = sample.moduleForcesY()
 
             // Calculate added power based on translation/rotation errors
-            val translationError = error.translation
+            val translationError = pathPose.translation - currentPose.translation
             val translationErrorPower = translationError.normalize() * pathTranslationController.calculate(-translationError.norm, 0.0)
             val thetaErrorPower = pathThetaController.calculate(-error.rotation.radians, 0.0)
 
@@ -1097,74 +1090,7 @@ abstract class SwerveDriveSubsystem(
         )
     }
 
-    // SysID Routines
-
-    /** Used to find drive motor PID and SVA constants. */
-    private val translationSysIdRoutine = SysIdRoutine(
-        SysIdRoutine.Config(
-            1.0.voltsPerSecond,
-            7.0.volts,
-            2.0.seconds
-        ) { state: SysIdRoutineLog.State ->
-            SignalLogger.writeString("SysIdTranslation_State", state.toString())
-            Logger.recordOutput("SysIdTranslation_State", state.toString())
-        },
-        SysIdRoutine.SysIdMechanism({ output: Voltage ->
-            modules.forEachIndexed { i, m ->
-                Logger.recordOutput(
-                    "SysID/Translation/motor${i}PositionRot",
-                    m.driveMotor.position.valueAsDouble + (Math.random() - 0.5) * 0.0001
-                )
-                Logger.recordOutput(
-                    "SysID/Translation/motor${i}VelocityRot",
-                    m.driveMotor.velocity.valueAsDouble + (Math.random() - 0.5) * 0.0001
-                )
-                Logger.recordOutput(
-                    "SysID/Translation/motor${i}Volts Applied",
-                    m.driveMotor.motorVoltage.valueAsDouble + (Math.random() - 0.5) * 0.0001
-                )
-            }
-            setControl(SysIdSwerveTranslation().withVolts(output))
-        }, null, this)
-    )
-    /** Used to find [driveAtAnglePIDController] PID values. */
-    private val rotationSysIdRoutine = SysIdRoutine(
-        SysIdRoutine.Config(
-            Units.Volts.of(Math.PI / 6).per(Units.Second),
-            Math.PI.volts,
-            5.0.seconds
-        ) { state: SysIdRoutineLog.State ->
-            SignalLogger.writeString("SysIdRotation_State", state.toString())
-            Logger.recordOutput("SysIdRotation_State", state.toString())
-          },
-        SysIdRoutine.SysIdMechanism({ output: Voltage ->
-            /* output is actually radians per second, but SysId only supports "volts" */
-            setControl(SysIdSwerveRotation().withRotationalRate(output.asVolts))
-            /* also log the requested output for SysId */
-            // Adding randomness because values need to constantly be updating for sysid to pick up new samples
-            SignalLogger.writeDouble("Rotational_Rate", output.asVolts + (Math.random() - 0.5) * 0.0001)
-            Logger.recordOutput("Rotational_Rate", output.asVolts + (Math.random() - 0.5) * 0.0001)
-            Logger.recordOutput("SysID/Rotation/yaw", gyro.yaw.valueAsDouble + (Math.random() - 0.5) * 0.0001)
-            Logger.recordOutput("SysID/Rotation/yawRate", gyro.angularVelocityZWorld.valueAsDouble + (Math.random() - 0.5) * 0.0001)
-        }, null, this)
-    )
-    /** Used to find steer motor PID and SVA constants. */
-    private val steerSysIdRoutine = SysIdRoutine(
-        SysIdRoutine.Config(
-            1.0.voltsPerSecond,
-            7.0.volts,
-            10.0.seconds
-        ) { state: SysIdRoutineLog.State ->
-            SignalLogger.writeString("SysIdSteer_State", state.toString())
-            Logger.recordOutput("SysIdSteer_State", state.toString())
-          },
-        SysIdRoutine.SysIdMechanism({ volts: Voltage? -> setControl(SysIdSwerveSteerGains().withVolts(volts)) }, null, this)
-    )
-
-    // SysID Commands
-    fun sysIDTranslationAllCmd(): Command = translationSysIdRoutine.fullRoutineCommand("sysIDTranslationAll")
-    fun sysIDRotationAllCmd(): Command = rotationSysIdRoutine.fullRoutineCommand("sysIDRotationAll")
-    fun sysIDSteerAllCmd(): Command = steerSysIdRoutine.fullRoutineCommand("sysIDSteerAll")
+    //TODO: add back sysid. Look in git. And the shortcut. Beta 1
 
     // SIM
 //    var mapleSimDrivetrain: MapleSimCTRESwerveDrivetrain? = if (isReal || !useMapleSim) null else MapleSimCTRESwerveDrivetrain(150.0.pounds, 34.25.inches, 34.25.inches, pose, pigeon2.simState, *moduleConstants) TODO MAPLESIM

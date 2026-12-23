@@ -1,38 +1,23 @@
 {
   "fileName": "photonlib.json",
   "name": "photonlib",
-  "version": "dev-v2027.0.0-alpha-2-108-g68195f40",
+  "version": "dev-v2027.0.0-alpha-2-89-g4b8d9b50",
   "uuid": "515fe07e-bfc6-11fa-b3de-0242ac130004",
-  "wpilibVersion": "2027.1-1",
+  "wpilibYear": "2027_alpha7",
   "mavenUrls": [
     "https://maven.photonvision.org/repository/internal",
     "https://maven.photonvision.org/repository/snapshots"
   ],
   "jsonUrl": "https://maven.photonvision.org/repository/internal/org/photonvision/photonlib-json/1.0/photonlib-json-1.0.json",
-  "requires": [
-    {
-      "uuid": "19049c8a-7635-4aca-aa7d-1fdde2c10eed",
-      "errorMessage": "You need to install the CameraServer vendordep from WPILib!",
-      "offlineFileName": "CameraServer.json",
-      "onlineUrl": ""
-    },
-    {
-      "uuid": "3ac3403d-7f6b-4b5a-a09c-a49a2c32e5a3",
-      "errorMessage": "You need to install the AprilTag vendordep from WPILib!",
-      "offlineFileName": "AprilTag.json",
-      "onlineUrl": ""
-    }
-  ],
   "jniDependencies": [
     {
       "groupId": "org.photonvision",
       "artifactId": "photontargeting-cpp",
-      "version": "dev-v2027.0.0-alpha-2-108-g68195f40",
+      "version": "dev-v2027.0.0-alpha-2-89-g4b8d9b50",
       "skipInvalidPlatforms": true,
       "isJar": false,
       "validPlatforms": [
         "windowsx86-64",
-        "windowsarm64",
         "linuxsystemcore",
         "linuxx86-64",
         "osxuniversal"
@@ -46,7 +31,45 @@
       "isJar": false,
       "validPlatforms": [
         "windowsx86-64",
-        "windowsarm64",
+        "linuxsystemcore",
+        "linuxx86-64",
+        "osxuniversal"
+      ]
+    },
+    {
+      "groupId": "org.wpilib.thirdparty.opencv",
+      "artifactId": "opencv-cpp",
+      "version": "2027-4.13.0-4",
+      "skipInvalidPlatforms": true,
+      "isJar": false,
+      "validPlatforms": [
+        "windowsx86-64",
+        "linuxsystemcore",
+        "linuxx86-64",
+        "osxuniversal"
+      ]
+    },
+    {
+      "groupId": "org.wpilib.cscore",
+      "artifactId": "cscore-cpp",
+      "version": "wpilib",
+      "skipInvalidPlatforms": true,
+      "isJar": false,
+      "validPlatforms": [
+        "windowsx86-64",
+        "linuxsystemcore",
+        "linuxx86-64",
+        "osxuniversal"
+      ]
+    },
+    {
+      "groupId": "org.wpilib.apriltag",
+      "artifactId": "apriltag-cpp",
+      "version": "wpilib",
+      "skipInvalidPlatforms": true,
+      "isJar": false,
+      "validPlatforms": [
+        "windowsx86-64",
         "linuxsystemcore",
         "linuxx86-64",
         "osxuniversal"
@@ -57,14 +80,13 @@
     {
       "groupId": "org.photonvision",
       "artifactId": "photonlib-cpp",
-      "version": "dev-v2027.0.0-alpha-2-108-g68195f40",
+      "version": "dev-v2027.0.0-alpha-2-89-g4b8d9b50",
       "libName": "photonlib",
       "headerClassifier": "headers",
       "sharedLibrary": true,
       "skipInvalidPlatforms": true,
       "binaryPlatforms": [
         "windowsx86-64",
-        "windowsarm64",
         "linuxsystemcore",
         "linuxx86-64",
         "osxuniversal"
@@ -73,14 +95,77 @@
     {
       "groupId": "org.photonvision",
       "artifactId": "photontargeting-cpp",
-      "version": "dev-v2027.0.0-alpha-2-108-g68195f40",
+      "version": "dev-v2027.0.0-alpha-2-89-g4b8d9b50",
       "libName": "photontargeting",
       "headerClassifier": "headers",
       "sharedLibrary": true,
       "skipInvalidPlatforms": true,
       "binaryPlatforms": [
         "windowsx86-64",
-        "windowsarm64",
+        "linuxsystemcore",
+        "linuxx86-64",
+        "osxuniversal"
+      ]
+    },
+    {
+      "groupId": "org.wpilib.thirdparty.opencv",
+      "artifactId": "opencv-cpp",
+      "version": "2027-4.13.0-4",
+      "libName": "opencv",
+      "headerClassifier": "headers",
+      "sourcesClassifier": "sources",
+      "sharedLibrary": true,
+      "skipInvalidPlatforms": true,
+      "binaryPlatforms": [
+        "windowsx86-64",
+        "linuxsystemcore",
+        "linuxx86-64",
+        "osxuniversal"
+      ]
+    },
+    {
+      "groupId": "org.wpilib.cscore",
+      "artifactId": "cscore-cpp",
+      "version": "wpilib",
+      "libName": "cscore",
+      "headerClassifier": "headers",
+      "sourcesClassifier": "sources",
+      "sharedLibrary": true,
+      "skipInvalidPlatforms": true,
+      "binaryPlatforms": [
+        "windowsx86-64",
+        "linuxsystemcore",
+        "linuxx86-64",
+        "osxuniversal"
+      ]
+    },
+    {
+      "groupId": "org.wpilib.cameraserver",
+      "artifactId": "cameraserver-cpp",
+      "version": "wpilib",
+      "libName": "cameraserver",
+      "headerClassifier": "headers",
+      "sourcesClassifier": "sources",
+      "sharedLibrary": true,
+      "skipInvalidPlatforms": true,
+      "binaryPlatforms": [
+        "windowsx86-64",
+        "linuxsystemcore",
+        "linuxx86-64",
+        "osxuniversal"
+      ]
+    },
+    {
+      "groupId": "org.wpilib.apriltag",
+      "artifactId": "apriltag-cpp",
+      "version": "wpilib",
+      "libName": "apriltag",
+      "headerClassifier": "headers",
+      "sourcesClassifier": "sources",
+      "sharedLibrary": true,
+      "skipInvalidPlatforms": true,
+      "binaryPlatforms": [
+        "windowsx86-64",
         "linuxsystemcore",
         "linuxx86-64",
         "osxuniversal"
@@ -91,12 +176,32 @@
     {
       "groupId": "org.photonvision",
       "artifactId": "photonlib-java",
-      "version": "dev-v2027.0.0-alpha-2-108-g68195f40"
+      "version": "dev-v2027.0.0-alpha-2-89-g4b8d9b50"
     },
     {
       "groupId": "org.photonvision",
       "artifactId": "photontargeting-java",
-      "version": "dev-v2027.0.0-alpha-2-108-g68195f40"
+      "version": "dev-v2027.0.0-alpha-2-89-g4b8d9b50"
+    },
+    {
+      "groupId": "org.wpilib.thirdparty.opencv",
+      "artifactId": "opencv-java",
+      "version": "2027-4.13.0-4"
+    },
+    {
+      "groupId": "org.wpilib.cscore",
+      "artifactId": "cscore-java",
+      "version": "wpilib"
+    },
+    {
+      "groupId": "org.wpilib.cameraserver",
+      "artifactId": "cameraserver-java",
+      "version": "wpilib"
+    },
+    {
+      "groupId": "org.wpilib.apriltag",
+      "artifactId": "apriltag-java",
+      "version": "wpilib"
     }
   ]
 }

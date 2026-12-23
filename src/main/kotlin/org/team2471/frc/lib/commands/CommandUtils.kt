@@ -78,7 +78,6 @@ fun Command.unnamedCommand(): UnnamedCommand = Command
     .requiring(this.requirements())
     .executing(this::run)
     .whenCanceled(this::onCancel)
-    .whenExited(this::onExit)
     .withPriority(this.priority())
 
 /**
@@ -100,10 +99,23 @@ fun Command.onCancel(addOnCancel: () -> Unit): Command = this.replaceOnCancel { 
  *
  * @param addOnExit the action to perform when the command finishes naturally or is canceled.
  * @return the modified command.
- * @see NeedsNameBuilderStage.whenExited
+ * @see onExit
  * @see onCancel
  */
-fun Command.onExit(addOnExit: () -> Unit): Command = this.replaceOnExit { this.onExit(); addOnExit() }
+fun Command.onExit(addOnExit: () -> Unit): Command {
+    val command = this
+    return Command
+        .requiring(command.requirements())
+        .executing {
+            try {
+                it.await(command)
+            } finally {
+                addOnExit()
+            }
+        }
+        .withPriority(command.priority())
+        .named(command.name())
+}
 
 /**
  * Replaces an existing command's onCancel action with [newOnCancel].
@@ -117,15 +129,13 @@ fun Command.onExit(addOnExit: () -> Unit): Command = this.replaceOnExit { this.o
 fun Command.replaceOnCancel(newOnCancel: () -> Unit): Command = this.unnamedCommand().whenCanceled(newOnCancel).named(name())
 
 /**
- * Replaces an existing commands' onExit action with a new action.
- * The onExit action provided here will override whatever onExit action was already set.
- * [newOnExit] will run when the command ends naturally or is canceled.
+ * Wraps a command so [newOnExit] runs when it ends naturally or is canceled.
  *
  * @param newOnExit the action to perform when the command finishes naturally or is canceled.
  * @return the modified command.
- * @see NeedsNameBuilderStage.whenExited
+ * @see onExit
  */
-fun Command.replaceOnExit(newOnExit: () -> Unit): Command = this.unnamedCommand().whenExited(newOnExit).named(name())
+fun Command.replaceOnExit(newOnExit: () -> Unit): Command = onExit(newOnExit)
 
 /**
  * Replaces an existing commands' priority. Default `0`

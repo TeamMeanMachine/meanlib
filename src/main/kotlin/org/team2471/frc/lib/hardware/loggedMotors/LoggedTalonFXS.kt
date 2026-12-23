@@ -45,7 +45,7 @@ class LoggedTalonFXS(id: Int, canBus: CANBus): TalonFXS(id, canBus), LoggedMotor
     override fun configSim(motor: DCMotor, moi: Double) {
         if (isSim) {
             this.motor = motor
-            motorPhysicsSim = DCMotorSim(Models.angularPositionFromPhysicalConstants(this.motor, moi, 1.0), this.motor).apply {
+            motorPhysicsSim = DCMotorSim(Models.singleJointedArmFromPhysicalConstants(this.motor, moi, 1.0), this.motor).apply {
                 setState(0.0, 0.0)
             }
         }
