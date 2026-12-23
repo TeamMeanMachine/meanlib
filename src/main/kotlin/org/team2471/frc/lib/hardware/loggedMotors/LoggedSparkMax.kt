@@ -9,6 +9,8 @@ import org.team2471.frc.lib.units.asRPM
 import org.team2471.frc.lib.units.asRotations
 import org.team2471.frc.lib.units.asVolts
 import org.team2471.frc.lib.units.perSecond
+import org.team2471.frc.lib.units.radians
+import org.team2471.frc.lib.units.asRadians
 import org.team2471.frc.lib.units.rotations
 import org.team2471.frc.lib.units.rpm
 import org.team2471.frc.lib.units.volts
@@ -29,10 +31,11 @@ import org.wpilib.simulation.DCMotorSim
  * @see DCMotorSim
  */
 class LoggedSparkMax(id: Int, canBus: CANPort, type: MotorType): SparkMax(canBus, id, type), LoggedMotor {
-    private var motor: DCMotor? = null
     private var motorPhysicsSim: DCMotorSim? = null
+    private var simMinPosition = Double.NEGATIVE_INFINITY
+    private var simMaxPosition = Double.POSITIVE_INFINITY
 
-    private var sparkMaxSim = SparkMaxSim(this, motor ?: DCMotor.getNEO(1))
+    private var sparkMaxSim = SparkMaxSim(this, DCMotor.getNEO(1))
 
     val loggedInputs = MotorInputsAutoLogged()
 
@@ -40,10 +43,14 @@ class LoggedSparkMax(id: Int, canBus: CANPort, type: MotorType): SparkMax(canBus
         MasterMotor.addMotor(this)
     }
 
-    override fun configSim(motor: DCMotor, moi: Double) {
+    override fun configSim(motor: DCMotor, moi: Double, minPosition: Double, maxPosition: Double) {
+        require(moi > 0.0) { "Simulation moment of inertia must be positive." }
+        require(minPosition < maxPosition) { "Simulation position limits must be ordered." }
+        simMinPosition = minPosition
+        simMaxPosition = maxPosition
+
         if (isSim) {
-            this.motor = motor
-            motorPhysicsSim = DCMotorSim(Models.singleJointedArmFromPhysicalConstants(this.motor, moi, 1.0), this.motor).apply {
+            motorPhysicsSim = DCMotorSim(Models.singleJointedArmFromPhysicalConstants(motor, moi, 1.0), motor).apply {
                 setState(0.0, 0.0)
             }
             sparkMaxSim = SparkMaxSim(this, motor)
@@ -62,6 +69,11 @@ class LoggedSparkMax(id: Int, canBus: CANPort, type: MotorType): SparkMax(canBus
                 // Update motor sim
                 motorPhysicsSim!!.inputVoltage = sparkMaxSim.appliedOutput * sparkMaxSim.busVoltage
                 motorPhysicsSim!!.update(0.01)
+                val position = motorPhysicsSim!!.angularPosition.radians
+                val limitedPosition = position.coerceIn(simMinPosition.radians, simMaxPosition.radians)
+                if (limitedPosition != position) {
+                    motorPhysicsSim!!.setState(limitedPosition.asRadians, 0.0)
+                }
 
                 sparkMaxSim.iterate(motorPhysicsSim!!.angularVelocity, 12.0, 0.01)
             }

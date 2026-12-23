@@ -158,7 +158,8 @@ fun TalonFXConfiguration.fusedCANCoder(encoderID: Int, motorToSensorRatio: Doubl
  * Sets the configs that affect the feedback sensor of this motor. Aka: What it will think its own position/velocity is.
  * Useful for eliminating control error between the motor and the mechanism.
  *
- * This will automatically apply any gear ratio you put in, causing the motor to be in the "mechanism perspective"
+ * This will automatically apply any gear ratio you put in, causing the motor to be in the "mechanism perspective".
+ * In simulation and replay, it uses the integrated rotor sensor and combines both ratios.
  *
  * @param encoderID CAN ID of the feedback device on the same CAN bus as the motor.
  * @param feedbackSensorSource the type of feedback device.
@@ -170,11 +171,17 @@ fun TalonFXConfiguration.fusedCANCoder(encoderID: Int, motorToSensorRatio: Doubl
  */
 @IgnorableReturnValue
 fun TalonFXConfiguration.alternateFeedbackSensor(encoderID: Int, feedbackSensorSource: FeedbackSensorSourceValue, motorToSensorRatio: Double, sensorToMechanismRatio: Double = 1.0): TalonFXConfiguration {
-    this.Feedback.apply {
-        FeedbackSensorSource = feedbackSensorSource
-        FeedbackRemoteSensorID = encoderID
-        RotorToSensorRatio = motorToSensorRatio
-        SensorToMechanismRatio = sensorToMechanismRatio
+    if (isReal) {
+        this.Feedback.apply {
+            FeedbackSensorSource = feedbackSensorSource
+            FeedbackRemoteSensorID = encoderID
+            RotorToSensorRatio = motorToSensorRatio
+            SensorToMechanismRatio = sensorToMechanismRatio
+        }
+    } else {
+        require(motorToSensorRatio > 0.0 && sensorToMechanismRatio > 0.0) { "Feedback ratios must be positive." }
+        useRotorFeedbackSensor()
+        this.Feedback.SensorToMechanismRatio = motorToSensorRatio * sensorToMechanismRatio
     }
     return this
 }
