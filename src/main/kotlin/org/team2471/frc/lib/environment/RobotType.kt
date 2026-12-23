@@ -6,7 +6,7 @@ import org.wpilib.system.RuntimeType
 import org.wpilib.tunable.TunableConfig
 import org.wpilib.tunable.Tunables
 
-val doReplay: Boolean = false
+val doReplay: Boolean = System.getenv("FRC_REPLAY")?.toBooleanStrict() ?: false
 val robotType: RobotType = when (RuntimeType.getValue(HALUtil.getHALRuntimeType())) {
     RuntimeType.SIMULATION -> if (doReplay) RobotType.REPLAY else RobotType.SIM
     else -> RobotType.REAL
