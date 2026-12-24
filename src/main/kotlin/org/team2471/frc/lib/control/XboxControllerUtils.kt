@@ -1,6 +1,7 @@
 package org.team2471.frc.lib.control
 
 import org.wpilib.command3.button.CommandXboxController
+import org.wpilib.driverstation.GenericHID
 import org.wpilib.driverstation.POVDirection
 
 /** Extension functions for raw button values. */
@@ -33,3 +34,26 @@ inline val CommandXboxController.dpad: POVDirection get() = this.hid.hid.pov
 
 
 inline val CommandXboxController.isConnected: Boolean get() = this.controller.isConnected
+
+/**
+ * Set the rumble output for the controller.
+ *
+ * @param value The value to set the rumble to.
+ * @param rumbleType The rumble type to set the rumble to, can specify multiple at the same time.
+ *
+ * **LEFT_RUMBLE** - On most, this is the low-frequency motor.
+ *
+ * **RIGHT_RUMBLE** - On most, this is the high-frequency motor.
+ *
+ * **LEFT_TRIGGER_RUMBLE**
+ *
+ * **RIGHT_TRIGGER_RUMBLE**
+ *
+ */
+fun CommandXboxController.rumble(value: Double, vararg rumbleType: GenericHID.RumbleType) {
+    if (rumbleType.isEmpty()) {
+        GenericHID.RumbleType.entries.forEach { this.controller.hid.setRumble(it, value) }
+    } else {
+        rumbleType.forEach { this.controller.hid.setRumble(it, value) }
+    }
+}
