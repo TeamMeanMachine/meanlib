@@ -60,18 +60,14 @@ class LoggedTalonFX(id: Int, canBus: CANBus): TalonFX(if (id == -1 && isSim) Mas
         simMinPosition = minPosition
         simMaxPosition = maxPosition
 
-        if (isSim || isReplay) {
+        if (isSim) {
             val configuration = TalonFXConfiguration()
             val status = configurator.refresh(configuration)
-            check(status.isOK) {
-                "Failed to read TalonFX $deviceID configuration for simulation: ${status.description}"
-            }
+            check(status.isOK) { "Failed to read TalonFX $deviceID configuration for simulation: ${status.description}" }
             simGearing = configuration.Feedback.RotorToSensorRatio * configuration.Feedback.SensorToMechanismRatio
             require(simGearing > 0.0) { "TalonFX $deviceID has an invalid simulation gear ratio." }
             simDirectionSign = if (configuration.MotorOutput.Inverted == InvertedValue.Clockwise_Positive) -1.0 else 1.0
-        }
 
-        if (isSim) {
             motorPhysicsSim = DCMotorSim(Models.angularPositionFromPhysicalConstants(motor, moi, simGearing), motor).apply {
                 setState(0.0, 0.0)
             }

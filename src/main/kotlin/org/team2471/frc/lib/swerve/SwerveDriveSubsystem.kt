@@ -121,9 +121,9 @@ abstract class SwerveDriveSubsystem(
     { deviceId: Int, canbus: CANBus -> LoggedTalonFX(deviceId, canbus) }, // Drive
     { deviceId: Int, canbus: CANBus -> LoggedTalonFX(deviceId, canbus) }, // Steer
     { deviceId: Int, canbus: CANBus -> CANcoder(deviceId, canbus) }, // Encoder
-    { deviceId: Int, canbus: CANBus -> Pigeon2(deviceId, canbus) },
+    { deviceId: Int, canbus: CANBus -> Pigeon2(deviceId, canbus) }, // Gyro
     driveConstants,
-    if (isSim) 50.0 else 0.0,
+    0.0,
     *moduleConstants
 ), PeriodicMechanism {
 
