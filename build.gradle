@@ -59,7 +59,7 @@ dependencies {
     api 'com.fasterxml.jackson.core:jackson-annotations:2.17.0'
 
     def akitFile = file("$projectDir/vendordeps/AdvantageKit.json")
-    kapt "org.littletonrobotics.akit:akit-autolog:${new JsonSlurper().parseText(akitFile.text).version}"
+    kapt "org.littletonrobotics.akit:akit-processor:${new JsonSlurper().parseText(akitFile.text).version}"
 }
 
 test {
