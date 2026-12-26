@@ -62,8 +62,7 @@ class NTManager {
      *
      * Usage:
      *
-     * <pre>`NTManager ntManager = new NTManager();
-    `</pre> *
+     * <pre>`NTManager ntManager = new NTManager();`</pre>
      */
     init {
         val inst = NetworkTableInstance.getDefault()
