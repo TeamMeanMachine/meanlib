@@ -1,71 +1,68 @@
 {
-  "fileName": "Studica-2025.0.1.json",
-  "name": "Studica",
-  "version": "2025.0.1",
-  "uuid": "cb311d09-36e9-4143-a032-55bb2b94443b",
+  "fileName": "StudicaLib.json",
+  "name": "StudicaLib",
+  "version": "2027.1.1-beta-1",
   "wpilibVersion": "2027.1-1",
+  "uuid": "963ef341-8abd-4981-a969-c8ae3f592e82",
   "mavenUrls": [
-    "https://dev.studica.com/maven/release/2025/"
+    "https://dev.studica.com/maven/release/2027/"
   ],
-  "jsonUrl": "https://dev.studica.com/releases/2025/Studica-2025.0.1.json",
-  "cppDependencies": [
-    {
-      "artifactId": "Studica-cpp",
-      "binaryPlatforms": [
-        "linuxathena",
-        "linuxarm32",
-        "linuxarm64",
-        "linuxx86-64",
-        "osxuniversal",
-        "windowsx86-64"
-      ],
-      "groupId": "com.studica.frc",
-      "headerClassifier": "headers",
-      "libName": "Studica",
-      "sharedLibrary": false,
-      "skipInvalidPlatforms": true,
-      "version": "2025.0.1"
-    },
-    {
-      "artifactId": "Studica-driver",
-      "binaryPlatforms": [
-        "linuxathena",
-        "linuxarm32",
-        "linuxarm64",
-        "linuxx86-64",
-        "osxuniversal",
-        "windowsx86-64"
-      ],
-      "groupId": "com.studica.frc",
-      "headerClassifier": "headers",
-      "libName": "StudicaDriver",
-      "sharedLibrary": false,
-      "skipInvalidPlatforms": true,
-      "version": "2025.0.1"
-    }
-  ],
+  "jsonUrl": "https://dev.studica.com/maven/release/2027/json/StudicaLib.json",
   "javaDependencies": [
     {
-      "artifactId": "Studica-java",
       "groupId": "com.studica.frc",
-      "version": "2025.0.1"
+      "artifactId": "StudicaLib-java",
+      "version": "2027.1.1-beta-1"
     }
   ],
   "jniDependencies": [
     {
-      "artifactId": "Studica-driver",
       "groupId": "com.studica.frc",
-      "isJar": false,
+      "artifactId": "StudicaLib-driver",
+      "version": "2027.1.1-beta-1",
       "skipInvalidPlatforms": true,
+      "isJar": false,
       "validPlatforms": [
-        "linuxathena",
-        "linuxarm32",
+        "windowsx86-64",
         "linuxarm64",
         "linuxx86-64",
-        "osxuniversal",
-        "windowsx86-64"
-      ],
-      "version": "2025.0.1"
+        "linuxsystemcore",
+        "osxuniversal"
+      ]
+    }
+  ],
+  "cppDependencies": [
+    {
+      "groupId": "com.studica.frc",
+      "artifactId": "StudicaLib-cpp",
+      "version": "2027.1.1-beta-1",
+      "libName": "StudicaLib",
+      "headerClassifier": "headers",
+      "sharedLibrary": false,
+      "skipInvalidPlatforms": true,
+      "binaryPlatforms": [
+        "windowsx86-64",
+        "linuxarm64",
+        "linuxx86-64",
+        "linuxsystemcore",
+        "osxuniversal"
+      ]
+    },
+    {
+      "groupId": "com.studica.frc",
+      "artifactId": "StudicaLib-driver",
+      "version": "2027.1.1-beta-1",
+      "libName": "StudicaLibDriver",
+      "headerClassifier": "headers",
+      "sharedLibrary": false,
+      "skipInvalidPlatforms": true,
+      "binaryPlatforms": [
+        "windowsx86-64",
+        "linuxarm64",
+        "linuxx86-64",
+        "linuxsystemcore",
+        "osxuniversal"
+      ]
     }
   ]
 }

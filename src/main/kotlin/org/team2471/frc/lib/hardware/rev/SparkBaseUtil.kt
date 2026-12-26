@@ -370,6 +370,21 @@ fun SparkBaseConfig.positionWrappingEnabled(enabled: Boolean): SparkBaseConfig {
     return this
 }
 
+
+/**
+ * Set the input range for PID wrapping with position closed loop control.
+ *
+ * @param minInput The value of min input for the position
+ * @param minInput The value of min input for the position
+ *
+ * @see positionWrappingEnabled
+ */
+fun SparkBaseConfig.positionWrappingInputRange(minInput: Double, maxInput: Double): SparkBaseConfig {
+    this.closedLoop.positionWrappingInputRange(minInput, maxInput)
+    this.closedLoop.positionWrappingEnabled(true)
+    return this
+}
+
 /**
  * Sets the configs that affect the feedback sensor of this motor. Aka: What it will think its own position/velocity is.
  * Useful for eliminating control error between the motor and the mechanism.

@@ -12,6 +12,7 @@ import org.team2471.frc.lib.units.asVolts
 import org.team2471.frc.lib.units.perSecond
 import org.team2471.frc.lib.units.radians
 import org.team2471.frc.lib.units.asRadians
+import org.team2471.frc.lib.units.radiansPerSecond
 import org.team2471.frc.lib.units.rotations
 import org.team2471.frc.lib.units.rpm
 import org.team2471.frc.lib.units.volts
@@ -61,14 +62,14 @@ class LoggedSparkMax(id: Int, canBus: CANPort, type: MotorType): SparkMax(canBus
     override fun periodic() {
         if (isReplay) {
             // Apply replayed motor values
-            sparkMaxSim.position = loggedInputs.angularPosition.asRotations
-            sparkMaxSim.velocity = loggedInputs.angularVelocity.asRPM
+            sparkMaxSim.absoluteEncoderSim.position = loggedInputs.angularPosition.asRotations
+            sparkMaxSim.absoluteEncoderSim.velocity = loggedInputs.angularVelocity.asRPM
             sparkMaxSim.busVoltage = loggedInputs.supplyVoltage.asVolts
         } else {
             // If in simulation, simulate the motor values
             if (motorPhysicsSim != null) {
                 // Update motor sim
-                motorPhysicsSim!!.inputVoltage = sparkMaxSim.appliedOutput * sparkMaxSim.busVoltage
+                motorPhysicsSim!!.inputVoltage = this.appliedOutput.get() * this.busVoltage.get()
                 motorPhysicsSim!!.update(LOOP_PERIOD)
                 val position = motorPhysicsSim!!.angularPosition.radians
                 val limitedPosition = position.coerceIn(simMinPosition.radians, simMaxPosition.radians)
@@ -76,7 +77,7 @@ class LoggedSparkMax(id: Int, canBus: CANPort, type: MotorType): SparkMax(canBus
                     motorPhysicsSim!!.setState(limitedPosition.asRadians, 0.0)
                 }
 
-                sparkMaxSim.iterate(motorPhysicsSim!!.angularVelocity, 12.0, LOOP_PERIOD)
+                sparkMaxSim.iterate(motorPhysicsSim!!.angularVelocity.radiansPerSecond, motorPhysicsSim!!.angularPosition.radians)
             }
 
             // Log motor outputs
