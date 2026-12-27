@@ -50,10 +50,6 @@ inline val CommandXboxController.isConnected: Boolean get() = this.controller.is
  * **RIGHT_TRIGGER_RUMBLE**
  *
  */
-fun CommandXboxController.rumble(value: Double, vararg rumbleType: GenericHID.RumbleType) {
-    if (rumbleType.isEmpty()) {
-        GenericHID.RumbleType.entries.forEach { this.controller.hid.setRumble(it, value) }
-    } else {
-        rumbleType.forEach { this.controller.hid.setRumble(it, value) }
-    }
+fun CommandXboxController.rumble(value: Double, vararg rumbleType: GenericHID.RumbleType = arrayOf(GenericHID.RumbleType.RIGHT_RUMBLE, GenericHID.RumbleType.LEFT_RUMBLE)) {
+    rumbleType.forEach { this.controller.hid.setRumble(it, value) }
 }
