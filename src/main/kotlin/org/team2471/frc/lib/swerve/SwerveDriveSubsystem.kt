@@ -763,6 +763,7 @@ abstract class SwerveDriveSubsystem(
         stopDrive() // Stop driving
     }.onExit {
         Logger.recordOutput("Drive/DriveToPoint/Point", Pose2d())
+        println("Exited driveToPoint")
     }
 
     /**
@@ -799,19 +800,16 @@ abstract class SwerveDriveSubsystem(
         wantedPose: () -> Pose2d,
         poseSupplier: () -> Pose2d = { pose },
         entryAngle: () -> Angle? = { null },
-        autopilotSupplier: Autopilot = autoPilot,
-        exitSupplier: (Pose2d, APTarget) -> Boolean = { robotPose, target -> autopilotSupplier.atTarget(robotPose, target) }
+        autopilot: Autopilot = autoPilot,
+        exitSupplier: (Pose2d, APTarget) -> Boolean = { robotPose, target -> autopilot.atTarget(robotPose, target) }
     ) = command("DriveToAutopilotPoint",this) {
         println("running driveToAutopilotPoint")
         periodic {
             val wantedPose = wantedPose()
             val entryAngle = entryAngle()
             val pose = poseSupplier()
-            val target = if (entryAngle != null) {
-                APTarget(wantedPose).withEntryAngle(entryAngle.asRotation2d)
-            } else {
-                APTarget(wantedPose)
-            }
+            var target = APTarget(wantedPose)
+            if (entryAngle != null) target = target.withEntryAngle(entryAngle.asRotation2d)
 
             // Exit or Continue
             if (exitSupplier(pose, target)) {
@@ -821,7 +819,7 @@ abstract class SwerveDriveSubsystem(
             }
 
             // Calculate Output
-            val output = autopilotSupplier.calculate(pose, robotRelativeChassisVelocity, target)
+            val output = autopilot.calculate(pose, robotRelativeChassisVelocity, target)
             val velocity = Translation2d(output.vx.asMetersPerSecond, output.vy.asMetersPerSecond)
 
             driveAtAngle(output.targetAngle(), velocity)
@@ -833,6 +831,7 @@ abstract class SwerveDriveSubsystem(
         stopDrive()
     }.onExit {
         Logger.recordOutput("Drive/AutoPilot/Target", Pose2d())
+        println("Exited driveToAutopilotPointCmd")
     }
 
     /**
@@ -951,6 +950,7 @@ abstract class SwerveDriveSubsystem(
         Logger.recordOutput("Drive/AlongLine/line", *arrayOf<Translation2d>())
         Logger.recordOutput("Drive/AlongLine/closestPoint", Pose2d())
         stopDrive()
+        println("Exited joystickDriveAlongLine")
     }
 
     /**
@@ -1101,6 +1101,7 @@ abstract class SwerveDriveSubsystem(
     }.onExit {
         // Runs when completed and when interrupted.
         Logger.recordOutput("Drive/Path/Path Pose", Pose2d())
+        println("Exited driveToPoint")
     }
 
     // OTHER
