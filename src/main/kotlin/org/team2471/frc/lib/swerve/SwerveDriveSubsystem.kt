@@ -397,15 +397,6 @@ abstract class SwerveDriveSubsystem(
         println("SwerveDriveSubsystem Initialization")
         println("maxSpeed: ${maxVelocity.asFeetPerSecond.round(2)} f/s and maxAngularSpeed: ${maxAngularVelocity.asDegreesPerSecond.round(2)} deg/s")
 
-        modules.forEach {
-            it.steerMotor.modifyConfiguration {
-                // Only read the steer CANcoder on initialization.
-                // Reconfigure steer motor to use the integrated rotor feedback sensor instead of fused/synced/remote CANcoder.
-                sensorToMechanismRatio(getRotorToSensorRatio()) // Swap rotorToSensor and sensorToMechanismRatio. This line must come before useRotorFeedbackSensor()
-                useRotorFeedbackSensor()
-            }
-        }
-
         // Register the telemetry loop function to be called during the odometry thread.
         // This function runs every time new swerve odometry data gets received. Every 4ms-1ms (depending on CAN bus speed)
         registerTelemetry(::telemetryLoop)
@@ -416,6 +407,17 @@ abstract class SwerveDriveSubsystem(
     private fun postInit() {
         pathThetaController.enableContinuousInput(-Math.PI, Math.PI)
         driveAtAngleRequest.withHeadingPID(driveAtAnglePIDController.p, driveAtAnglePIDController.i, driveAtAnglePIDController.d)
+
+        // Inside postInit to wait for motors to boot in simulation only.
+        modules.forEach {
+            it.steerMotor.modifyConfiguration {
+                // Only read the steer CANcoder on initialization.
+                // Reconfigure steer motor to use the integrated rotor feedback sensor instead of fused/synced/remote CANcoder.
+                sensorToMechanismRatio(getRotorToSensorRatio()) // Swap rotorToSensor and sensorToMechanismRatio. This line must come before useRotorFeedbackSensor()
+                useRotorFeedbackSensor()
+            }
+        }
+
         ranPostInit = true
     }
 
