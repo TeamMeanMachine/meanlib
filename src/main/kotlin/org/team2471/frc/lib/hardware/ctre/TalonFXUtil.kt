@@ -1,6 +1,5 @@
 package org.team2471.frc.lib.hardware.ctre
 
-import com.ctre.phoenix6.StatusCode
 import com.ctre.phoenix6.configs.CurrentLimitsConfigs
 import com.ctre.phoenix6.configs.MotionMagicConfigs
 import com.ctre.phoenix6.configs.TalonFXConfiguration
@@ -17,7 +16,6 @@ import org.wpilib.driverstation.DriverStationErrors
 import kotlinx.coroutines.GlobalScope
 import org.team2471.frc.lib.environment.isReal
 import org.team2471.frc.lib.hardware.CANDevice
-
 
 /**
  * Add a follower to the main motor and applies the master's configuration.
@@ -505,13 +503,13 @@ fun CoreTalonFX.modifyCurrentLimitsAsync(continuousLimit: Double? = null, peakCu
  * @see CurrentLimitsConfigs
  */
 fun CoreTalonFX.modifyCurrentLimits(continuousLimit: Double? = null, peakCurrentLimit: Double? = null, peakCurrentDuration: Double? = null) {
-    val currentLimitConfigs = CurrentLimitsConfigs()
-    this.configurator.refresh(currentLimitConfigs)
-    currentLimitConfigs.SupplyCurrentLimit = peakCurrentLimit ?: currentLimitConfigs.SupplyCurrentLimit
-    currentLimitConfigs.SupplyCurrentLowerLimit = continuousLimit ?: currentLimitConfigs.SupplyCurrentLowerLimit
-    currentLimitConfigs.SupplyCurrentLowerTime = peakCurrentDuration ?: currentLimitConfigs.SupplyCurrentLowerTime
-    currentLimitConfigs.SupplyCurrentLimitEnable = true
-    this.configurator.apply(currentLimitConfigs)
+    this.modifyConfiguration {
+        currentLimits(
+            peakCurrentLimit ?: CurrentLimits.SupplyCurrentLimit,
+            continuousLimit ?: CurrentLimits.SupplyCurrentLowerLimit,
+            peakCurrentDuration ?: CurrentLimits.SupplyCurrentLowerTime
+        )
+    }
 }
 
 /**
@@ -536,16 +534,29 @@ fun CoreTalonFX.modifyConfigurationAsync(overrides: TalonFXConfiguration.() -> U
  *
  * @see applyConfiguration
  */
-fun CoreTalonFX.modifyConfiguration(overrides: TalonFXConfiguration.() -> Unit) {
-    // Get the current motor configuration, apply modifications, then apply to the motor.
-    val oldConfiguration = TalonFXConfiguration()
-    val isSuccessful = PhoenixUtil.tryUntilOk(5) { this.configurator.refresh(oldConfiguration) } // Get motor configuration parameters
-    if (isSuccessful) {
-        this.applyConfiguration(oldConfiguration.apply(overrides)) // Apply overrides to the config and send config to motor.
-    } else {
+@IgnorableReturnValue
+fun CoreTalonFX.modifyConfiguration(overrides: TalonFXConfiguration.() -> Unit): Boolean {
+    val configuration = this.getConfiguration().apply(overrides) // Apply overrides to the config
+    // Send config to motor.
+    if (!this.applyConfiguration(configuration)) {
         DriverStationErrors.reportError("Failed to modify configuration for motor id ${this.deviceID}", true)
         println("Failed to modify configuration for motor id ${this.deviceID}")
+        return false
     }
+    return true
+}
+
+fun CoreTalonFX.getConfiguration(): TalonFXConfiguration {
+    // Construct factory default configuration.
+    val config = TalonFXConfiguration()
+    // Refresh config with what the motor has
+    val isSuccessful = PhoenixUtil.tryUntilOk(5) { this.configurator.refresh(config) }
+    // Give warning if configuration could not be retrieved
+    if (!isSuccessful) {
+        DriverStationErrors.reportError("Failed to get configuration for motor id ${this.deviceID}", true)
+        println("Failed to get configuration for motor id ${this.deviceID}")
+    }
+    return config
 }
 
 /**
@@ -566,6 +577,8 @@ fun CoreTalonFX.applyConfigurationAsync(configuration: TalonFXConfiguration) {
  *
  * @param modifications optionally provide a block to modify the configuration before it gets sent to the motor.
  *
+ * @return true if the configuration was successfully applied
+ *
  * @see modifyConfiguration
  */
 @IgnorableReturnValue
@@ -577,9 +590,18 @@ fun CoreTalonFX.applyConfiguration(modifications: TalonFXConfiguration.() -> Uni
  *
  * Wrapper function just to simplify code.
  *
+ * @return true if the configuration was successfully applied
+ *
  * @see getConfigurator
  * @see com.ctre.phoenix6.configs.TalonFXConfigurator.apply
  */
 @IgnorableReturnValue
-fun CoreTalonFX.applyConfiguration(configuration: TalonFXConfiguration): StatusCode =
-    this.configurator.apply(configuration)
+fun CoreTalonFX.applyConfiguration(configuration: TalonFXConfiguration): Boolean {
+    if (!PhoenixUtil.tryUntilOk(5) { this.configurator.apply(configuration) }) {
+        // Print warnings if failed
+        DriverStationErrors.reportError("Failed to modify configuration for motor id ${this.deviceID}", true)
+        println("Failed to modify configuration for motor id ${this.deviceID}")
+        return false
+    }
+    return true
+}

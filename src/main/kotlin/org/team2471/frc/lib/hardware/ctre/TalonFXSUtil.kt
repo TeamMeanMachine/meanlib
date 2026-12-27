@@ -1,6 +1,5 @@
 package org.team2471.frc.lib.hardware.ctre
 
-import com.ctre.phoenix6.StatusCode
 import com.ctre.phoenix6.configs.CurrentLimitsConfigs
 import com.ctre.phoenix6.configs.MotionMagicConfigs
 import com.ctre.phoenix6.configs.TalonFXSConfiguration
@@ -8,7 +7,6 @@ import com.ctre.phoenix6.controls.Follower
 import com.ctre.phoenix6.hardware.TalonFXS
 import com.ctre.phoenix6.hardware.core.CoreTalonFXS
 import com.ctre.phoenix6.signals.ExternalFeedbackSensorSourceValue
-import com.ctre.phoenix6.signals.FeedbackSensorSourceValue
 import com.ctre.phoenix6.signals.MotorAlignmentValue
 import com.ctre.phoenix6.signals.GravityTypeValue
 import com.ctre.phoenix6.signals.InvertedValue
@@ -125,7 +123,7 @@ fun TalonFXSConfiguration.statorCurrentLimit(peakLimit: Double): TalonFXSConfigu
  * @param motorToSensorRatio number of motor rotations for 1 CANcoder rotation.
  * @param sensorToMechanismRatio number of sensor rotations for 1 mechanism rotation.
  *
- * @see FeedbackSensorSourceValue.RemoteCANcoder
+ * @see ExternalFeedbackSensorSourceValue.RemoteCANcoder
  * @see fusedCANCoder
  * @see alternateFeedbackSensor
  *
@@ -144,7 +142,7 @@ fun TalonFXSConfiguration.remoteCANCoder(encoderID: Int, motorToSensorRatio: Dou
  * @param motorToSensorRatio number of motor rotations for 1 CANcoder rotation.
  * @param sensorToMechanismRatio number of sensor rotations for 1 mechanism rotation.
  *
- * @see FeedbackSensorSourceValue.FusedCANcoder
+ * @see ExternalFeedbackSensorSourceValue.FusedCANcoder
  * @see remoteCANCoder
  * @see alternateFeedbackSensor
  *
@@ -166,8 +164,8 @@ fun TalonFXSConfiguration.fusedCANCoder(encoderID: Int, motorToSensorRatio: Doub
  * @param motorToSensorRatio number of motor rotations for 1 feedback device rotation.
  * @param sensorToMechanismRatio number of sensor rotations for 1 mechanism rotation.
  *
- * @see FeedbackSensorSourceValue
- * @see TalonFXSConfiguration.Feedback
+ * @see ExternalFeedbackSensorSourceValue
+ * @see TalonFXSConfiguration.ExternalFeedback
  */
 @IgnorableReturnValue
 fun TalonFXSConfiguration.alternateFeedbackSensor(encoderID: Int, feedbackSensorSource: ExternalFeedbackSensorSourceValue, motorToSensorRatio: Double, sensorToMechanismRatio: Double = 1.0): TalonFXSConfiguration {
@@ -179,9 +177,7 @@ fun TalonFXSConfiguration.alternateFeedbackSensor(encoderID: Int, feedbackSensor
             SensorToMechanismRatio = sensorToMechanismRatio
         }
     } else {
-        require(motorToSensorRatio > 0.0 && sensorToMechanismRatio > 0.0) {
-            "Feedback ratios must be positive."
-        }
+        require(motorToSensorRatio > 0.0 && sensorToMechanismRatio > 0.0) { "Feedback ratios must be positive." }
         useRotorFeedbackSensor()
         this.ExternalFeedback.SensorToMechanismRatio = motorToSensorRatio * sensorToMechanismRatio
     }
@@ -243,7 +239,6 @@ fun TalonFXSConfiguration.rotorToSensorRatio(rotorToSensorRatio: Double): TalonF
  * The ratio of motor rotor rotations to remote sensor rotations, where a ratio greater than 1 is a reduction.
  */
 fun TalonFXSConfiguration.getRotorToSensorRatio(): Double = this.ExternalFeedback.RotorToSensorRatio
-
 
 /**
  * Wrap differential difference position error within [-0.5, +0.5) mechanism rotations.
@@ -478,7 +473,6 @@ fun TalonFXS.brakeMode() {
  * This function will finish instantly, but the motor will take longer (>100 ms) to apply the change.
  * Preferably do not put this in a loop.
  * @see configNeutralMode
- * @see GlobalScope
  */
 fun TalonFXS.coastMode() {
     if (isReal) {
@@ -494,7 +488,6 @@ fun TalonFXS.coastMode() {
  *
  * Preferably do not put this in a loop, this launches a new thread.
  * @see modifyCurrentLimits
- * @see GlobalScope
  * @see CurrentLimitsConfigs
  */
 fun CoreTalonFXS.modifyCurrentLimitsAsync(continuousLimit: Double? = null, peakCurrentLimit: Double? = null, peakCurrentDuration: Double? = null) {
@@ -510,13 +503,13 @@ fun CoreTalonFXS.modifyCurrentLimitsAsync(continuousLimit: Double? = null, peakC
  * @see CurrentLimitsConfigs
  */
 fun CoreTalonFXS.modifyCurrentLimits(continuousLimit: Double? = null, peakCurrentLimit: Double? = null, peakCurrentDuration: Double? = null) {
-    val currentLimitConfigs = CurrentLimitsConfigs()
-    this.configurator.refresh(currentLimitConfigs)
-    currentLimitConfigs.SupplyCurrentLimit = peakCurrentLimit ?: currentLimitConfigs.SupplyCurrentLimit
-    currentLimitConfigs.SupplyCurrentLowerLimit = continuousLimit ?: currentLimitConfigs.SupplyCurrentLowerLimit
-    currentLimitConfigs.SupplyCurrentLowerTime = peakCurrentDuration ?: currentLimitConfigs.SupplyCurrentLowerTime
-    currentLimitConfigs.SupplyCurrentLimitEnable = true
-    this.configurator.apply(currentLimitConfigs)
+    this.modifyConfiguration {
+        currentLimits(
+            peakCurrentLimit ?: CurrentLimits.SupplyCurrentLimit,
+            continuousLimit ?: CurrentLimits.SupplyCurrentLowerLimit,
+            peakCurrentDuration ?: CurrentLimits.SupplyCurrentLowerTime
+        )
+    }
 }
 
 /**
@@ -541,16 +534,29 @@ fun CoreTalonFXS.modifyConfigurationAsync(overrides: TalonFXSConfiguration.() ->
  *
  * @see applyConfiguration
  */
-fun CoreTalonFXS.modifyConfiguration(overrides: TalonFXSConfiguration.() -> Unit) {
-    // Get the current motor configuration, apply modifications, then apply to the motor.
-    val oldConfiguration = TalonFXSConfiguration()
-    val isSuccessful = PhoenixUtil.tryUntilOk(5) { this.configurator.refresh(oldConfiguration) } // Get motor configuration parameters
-    if (isSuccessful) {
-        this.applyConfiguration(oldConfiguration.apply(overrides)) // Apply overrides to the config and send config to motor.
-    } else {
+@IgnorableReturnValue
+fun CoreTalonFXS.modifyConfiguration(overrides: TalonFXSConfiguration.() -> Unit): Boolean {
+    val configuration = this.getConfiguration().apply(overrides) // Apply overrides to the config
+    // Send config to motor.
+    if (!this.applyConfiguration(configuration)) {
         DriverStationErrors.reportError("Failed to modify configuration for motor id ${this.deviceID}", true)
         println("Failed to modify configuration for motor id ${this.deviceID}")
+        return false
     }
+    return true
+}
+
+fun CoreTalonFXS.getConfiguration(): TalonFXSConfiguration {
+    // Construct factory default configuration.
+    val config = TalonFXSConfiguration()
+    // Refresh config with what the motor has
+    val isSuccessful = PhoenixUtil.tryUntilOk(5) { this.configurator.refresh(config) }
+    // Give warning if configuration could not be retrieved
+    if (!isSuccessful) {
+        DriverStationErrors.reportError("Failed to get configuration for motor id ${this.deviceID}", true)
+        println("Failed to get configuration for motor id ${this.deviceID}")
+    }
+    return config
 }
 
 /**
@@ -571,6 +577,8 @@ fun CoreTalonFXS.applyConfigurationAsync(configuration: TalonFXSConfiguration) {
  *
  * @param modifications optionally provide a block to modify the configuration before it gets sent to the motor.
  *
+ * @return true if the configuration was successfully applied
+ *
  * @see modifyConfiguration
  */
 @IgnorableReturnValue
@@ -582,9 +590,18 @@ fun CoreTalonFXS.applyConfiguration(modifications: TalonFXSConfiguration.() -> U
  *
  * Wrapper function just to simplify code.
  *
+ * @return true if the configuration was successfully applied
+ *
  * @see getConfigurator
  * @see com.ctre.phoenix6.configs.TalonFXSConfigurator.apply
  */
 @IgnorableReturnValue
-fun CoreTalonFXS.applyConfiguration(configuration: TalonFXSConfiguration): StatusCode =
-    this.configurator.apply(configuration)
+fun CoreTalonFXS.applyConfiguration(configuration: TalonFXSConfiguration): Boolean {
+    if (!PhoenixUtil.tryUntilOk(5) { this.configurator.apply(configuration) }) {
+        // Print warnings if failed
+        DriverStationErrors.reportError("Failed to modify configuration for motor id ${this.deviceID}", true)
+        println("Failed to modify configuration for motor id ${this.deviceID}")
+        return false
+    }
+    return true
+}
