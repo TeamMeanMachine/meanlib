@@ -6,8 +6,6 @@ import org.wpilib.command3.Mechanism
 import org.wpilib.command3.NeedsExecutionBuilderStage
 import org.wpilib.command3.NeedsNameBuilderStage
 
-// TODO: figure out what to do if a command is in a periodic. Scoping Error? Detekt warning?
-
 /**
  * A typealias for a command that hasn't finished it's building. This command
  * cannot be scheduled and `.named` must be called.
@@ -78,6 +76,7 @@ fun Command.unnamedCommand(): UnnamedCommand = Command
     .requiring(this.requirements())
     .executing(this::run)
     .whenCanceled(this::onCancel)
+    .whenExited(this::onExit)
     .withPriority(this.priority())
 
 /**
@@ -99,23 +98,10 @@ fun Command.onCancel(addOnCancel: () -> Unit): Command = this.replaceOnCancel { 
  *
  * @param addOnExit the action to perform when the command finishes naturally or is canceled.
  * @return the modified command.
- * @see onExit
+ * @see NeedsNameBuilderStage.whenExited
  * @see onCancel
  */
-fun Command.onExit(addOnExit: () -> Unit): Command {
-    val command = this
-    return Command
-        .requiring(command.requirements())
-        .executing {
-            try {
-                it.await(command)
-            } finally {
-                addOnExit()
-            }
-        }
-        .withPriority(command.priority())
-        .named(command.name())
-}
+fun Command.onExit(addOnExit: () -> Unit): Command = this.replaceOnExit { this.onExit(); addOnExit() }
 
 /**
  * Replaces an existing command's onCancel action with [newOnCancel].
@@ -129,13 +115,15 @@ fun Command.onExit(addOnExit: () -> Unit): Command {
 fun Command.replaceOnCancel(newOnCancel: () -> Unit): Command = this.unnamedCommand().whenCanceled(newOnCancel).named(name())
 
 /**
- * Wraps a command so [newOnExit] runs when it ends naturally or is canceled.
+ * Replaces an existing commands' onExit action with a new action.
+ * The onExit action provided here will override whatever onExit action was already set.
+ * [newOnExit] will run when the command ends naturally or is canceled.
  *
  * @param newOnExit the action to perform when the command finishes naturally or is canceled.
  * @return the modified command.
- * @see onExit
+ * @see NeedsNameBuilderStage.whenExited
  */
-fun Command.replaceOnExit(newOnExit: () -> Unit): Command = onExit(newOnExit)
+fun Command.replaceOnExit(newOnExit: () -> Unit): Command = this.unnamedCommand().whenExited(newOnExit).named(name())
 
 /**
  * Replaces an existing commands' priority. Default `0`
