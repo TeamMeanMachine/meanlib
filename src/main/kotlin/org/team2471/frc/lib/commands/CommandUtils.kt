@@ -10,7 +10,7 @@ import org.wpilib.command3.NeedsNameBuilderStage
  * A typealias for a command that hasn't finished it's building. This command
  * cannot be scheduled and `.named` must be called.
  */
-typealias UnnamedCommand = NeedsNameBuilderStage
+typealias UnnamedCommand = NeedsNameBuilderStage // TODO: Figure out how to have a .until
 
 // Partial Command Composers
 /**

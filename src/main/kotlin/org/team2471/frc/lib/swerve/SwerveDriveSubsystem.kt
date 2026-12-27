@@ -796,7 +796,7 @@ abstract class SwerveDriveSubsystem(
      * @param poseSupplier A function that returns the pose of the robot. The default value is the swerve odometry.
      * @param entryAngle The angle [Autopilot] will try to enter the wantedPose at. The default value is null.
      */
-    fun driveToAutopilotPointCmd(
+    fun driveToAutopilotPointCmd( // TODO: Do something better with rotation. idk what. (rotate when slow but rotation can't effect translation?)
         wantedPose: () -> Pose2d,
         poseSupplier: () -> Pose2d = { pose },
         entryAngle: () -> Angle? = { null },

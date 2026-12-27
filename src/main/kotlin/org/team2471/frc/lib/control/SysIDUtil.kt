@@ -17,7 +17,7 @@ import org.wpilib.units.measure.Time
 * 6. Waits [timeBetweenRoutines]
 * 7. Runs REVERSE dynamic
 */
-fun SysIdRoutine.fullRoutineCommand(name: String, timeBetweenRoutines: Time = 1.0.seconds): Command {
+fun SysIdRoutine.fullRoutineCommand(name: String, timeBetweenRoutines: Time = 1.0.seconds): Command { // TODO: Add sysid constructor util too
     val routine = this
     return command(name) {
         println("Running SysID routine $name")

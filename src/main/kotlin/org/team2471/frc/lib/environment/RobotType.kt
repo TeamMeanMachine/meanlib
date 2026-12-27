@@ -1,6 +1,7 @@
 package org.team2471.frc.lib.environment
 
 import org.team2471.frc.lib.logging.getTunable
+import org.wpilib.driverstation.DriverStationDisplay
 import org.wpilib.hardware.hal.HALUtil
 import org.wpilib.system.RuntimeType
 import org.wpilib.tunable.TunableConfig
@@ -32,3 +33,16 @@ val demoMode: Boolean
     get() = demoSpeed < 1.0
 
 const val LOOP_PERIOD = 0.01
+
+
+
+
+// Do not remove. Kitty will be sad. He wants to go to worlds.
+val kittyyyyyy =
+    ("  ^~^  ,\n" +
+     " ('Y') ) meow\n" +
+     " /   \\/\n" +
+     "(\\|||/) ").also {
+        DriverStationDisplay.addLine(it)
+        DriverStationDisplay.updateLines()
+     }
