@@ -10,8 +10,7 @@ import org.wpilib.math.numbers.N8
 
 /** Describes a given vision camera pipeline configuration.  */
 class PipelineConfig(
-    val fiducialType: Fiducial.Type = Fiducial.Type.APRILTAG,
-// pixels
+    // pixels
     val imageWidth: Int = 1280,
     // pixels
     val imageHeight: Int = 800,

@@ -2,7 +2,6 @@ package org.team2471.frc.lib.vision.limelight
 
 import org.littletonrobotics.junction.LogTable
 import org.littletonrobotics.junction.Logger
-import org.team2471.frc.lib.vision.Fiducial
 import org.team2471.frc.lib.vision.PipelineConfig
 import org.team2471.frc.lib.vision.PipelineVisionPacket
 import org.team2471.frc.lib.vision.QuixVisionCamera
@@ -107,9 +106,6 @@ class LimelightCamera(
 
     override val pipelineConfig: PipelineConfig
         get() = pipelineConfigs[0]
-
-    override val fiducialType: Fiducial.Type
-        get() = pipelineConfig.fiducialType
 
     override var allDataPopulated: Boolean = true
 

@@ -1,6 +1,5 @@
 package org.team2471.frc.lib.vision.photonVision
 
-import org.team2471.frc.lib.vision.Fiducial
 import org.team2471.frc.lib.vision.PipelineConfig
 import org.team2471.frc.lib.vision.PipelineVisionPacket
 import org.team2471.frc.lib.vision.QuixVisionCamera
@@ -22,7 +21,7 @@ import org.wpilib.math.numbers.N8
 import org.wpilib.system.Timer
 import java.util.Optional
 
-class PhotonVisionCamera( // TODO: Field Struct and proto support. Perhaps send those through NT?
+class PhotonVisionCamera(
     override val cameraName: String,
     override val transform: Transform3d,
     private val pipelineConfigs: Array<PipelineConfig>
@@ -126,9 +125,6 @@ class PhotonVisionCamera( // TODO: Field Struct and proto support. Perhaps send 
 
     override val distCoeffs: Optional<Matrix<N8, N1>>
         get() = inputs.distCoeffs
-
-    override val fiducialType: Fiducial.Type
-        get() = pipelineConfig.fiducialType
 
     override val latestMeasurement: PipelineVisionPacket
         get() {

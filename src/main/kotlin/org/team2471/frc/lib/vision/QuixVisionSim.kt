@@ -5,6 +5,7 @@ import org.photonvision.estimation.TargetModel
 import org.photonvision.simulation.VisionSystemSim
 import org.photonvision.simulation.VisionTargetSim
 import org.team2471.frc.lib.environment.isReal
+import org.wpilib.fields.FieldTag
 import org.wpilib.math.geometry.Pose2d
 import org.wpilib.smartdashboard.Field2d
 
@@ -24,7 +25,7 @@ object QuixVisionSim {
         m_visionSim.update(pose)
     }
 
-    fun setTargets(tags: Array<Fiducial>) {
+    fun setTargets(tags: Array<FieldTag>) {
         if (!isReal) {
             tags.forEach {
                 m_visionSim.addVisionTargets("apriltag", VisionTargetSim(it.pose, TargetModel.kAprilTag36h11, it.id))
