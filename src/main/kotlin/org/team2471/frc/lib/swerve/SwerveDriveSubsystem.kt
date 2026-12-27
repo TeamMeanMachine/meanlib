@@ -970,7 +970,7 @@ abstract class SwerveDriveSubsystem(
      * @param resetOdometry Whether to reset the odometry to the start of the path. The default value is false.
      * @param exitSupplier A function that returns true if the command should abort. The default value ends when the path duration finishes.
      */
-    fun driveAlongChoreoPathCmd( // TODO: TEST THIS CUZ MAYBE NO WORK. Test other cmds too
+    fun driveAlongChoreoPathCmd( // TODO: TEST THIS CUZ MAYBE NO WORK. Test other cmds too. WAIT FOR CHOREO 2027
         path: Trajectory<SwerveSample>,
         poseSupplier: () -> Pose2d = ::pose,
         resetOdometry: Boolean = false,
