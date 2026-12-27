@@ -63,6 +63,7 @@ import org.team2471.frc.lib.units.seconds
 import org.team2471.frc.lib.units.wrap
 import org.team2471.frc.lib.commands.PeriodicMechanism
 import org.team2471.frc.lib.commands.onExit
+import org.team2471.frc.lib.commands.unaryPlus
 import org.team2471.frc.lib.hardware.ctre.coastMode
 import org.team2471.frc.lib.energy.BatteryLogger
 import org.team2471.frc.lib.environment.LOOP_PERIOD
@@ -72,6 +73,9 @@ import org.team2471.frc.lib.hardware.ctre.sensorToMechanismRatio
 import org.team2471.frc.lib.hardware.ctre.useRotorFeedbackSensor
 import org.team2471.frc.lib.hardware.ctre.brakeMode
 import org.team2471.frc.lib.hardware.ctre.refreshAll
+import org.team2471.frc.lib.math.angleTo
+import org.team2471.frc.lib.math.deadband
+import org.team2471.frc.lib.math.findClosestPointOnCircle
 import org.team2471.frc.lib.units.metersPerSecondSquared
 import org.team2471.frc.lib.units.volts
 import org.team2471.frc.lib.units.voltsPerSecond
@@ -339,10 +343,10 @@ abstract class SwerveDriveSubsystem(
     val driveBaseRadius = moduleTranslations.maxOf { it.norm.meters }
 
     /** The maximum translational speed of drivetrain. */
-    val maxVelocity: LinearVelocity = moduleConstants.first().SpeedAt12Volts.metersPerSecond
+    val maxSpeed: LinearVelocity = moduleConstants.first().SpeedAt12Volts.metersPerSecond
 
     /** The maximum rotational speed of drivetrain. */
-    val maxAngularVelocity: AngularVelocity = (maxVelocity.asMetersPerSecond / driveBaseRadius.asMeters).radiansPerSecond
+    val maxAngularVelocity: AngularVelocity = (maxSpeed.asMetersPerSecond / driveBaseRadius.asMeters).radiansPerSecond
 
     /**
      * Determines if the choreo paths should be flipped.
@@ -395,7 +399,7 @@ abstract class SwerveDriveSubsystem(
 
     init {
         println("SwerveDriveSubsystem Initialization")
-        println("maxSpeed: ${maxVelocity.asFeetPerSecond.round(2)} f/s and maxAngularSpeed: ${maxAngularVelocity.asDegreesPerSecond.round(2)} deg/s")
+        println("maxSpeed: ${maxSpeed.asFeetPerSecond.round(2)} f/s and maxAngularSpeed: ${maxAngularVelocity.asDegreesPerSecond.round(2)} deg/s")
 
         // Register the telemetry loop function to be called during the odometry thread.
         // This function runs every time new swerve odometry data gets received. Every 4ms-1ms (depending on CAN bus speed)
@@ -572,9 +576,9 @@ abstract class SwerveDriveSubsystem(
      */
     fun drivePercentage(speedsInPercentage: ChassisVelocities) {
         val speeds = ChassisVelocities(
-            speedsInPercentage.vx * maxVelocity.asMetersPerSecond ,
-            speedsInPercentage.vy * maxVelocity.asMetersPerSecond,
-            speedsInPercentage.omega * maxAngularVelocity.asRadiansPerSecond,
+            speedsInPercentage.vx * maxSpeed.asMetersPerSecond,
+            speedsInPercentage.vy * maxSpeed.asMetersPerSecond,
+            speedsInPercentage.omega * maxAngularVelocity.asRadiansPerSecond
         )
 //        Logger.recordOutput("Drive/Wanted ChassisSpeeds", speeds.toRobotRelative(heading))
         setControl(
@@ -625,11 +629,11 @@ abstract class SwerveDriveSubsystem(
     /**
      * Returns the wanted chassis speeds from the joystick.
      * @see getJoystickPercentageVelocities
-     * @see maxVelocity
+     * @see maxSpeed
      */
     fun getChassisVelocitiesFromJoystick(): ChassisVelocities = getJoystickPercentageVelocities().apply {
-        vx *= maxVelocity.asMetersPerSecond
-        vy *= maxVelocity.asMetersPerSecond
+        vx *= maxSpeed.asMetersPerSecond
+        vy *= maxSpeed.asMetersPerSecond
         omega *= maxAngularVelocity.asRadiansPerSecond
     }
 
@@ -707,7 +711,7 @@ abstract class SwerveDriveSubsystem(
         wantedPose: Pose2d,
         poseSupplier: () -> Pose2d = { pose },
         exitSupplier: ((Distance, Angle) -> Boolean)? = null,
-        maxVelocity: LinearVelocity = this@SwerveDriveSubsystem.maxVelocity
+        maxVelocity: LinearVelocity = maxSpeed
     ) = if (exitSupplier == null) {
         driveToPointCmd({ wantedPose }, poseSupplier, maxVelocity = maxVelocity)
     } else {
@@ -726,7 +730,7 @@ abstract class SwerveDriveSubsystem(
         wantedPose: () -> Pose2d,
         poseSupplier: () -> Pose2d = { pose },
         exitSupplier: (Distance, Angle) -> Boolean = { error, headingError -> error < 0.75.inches && headingError < 1.0.degrees },
-        maxVelocity: LinearVelocity = this@SwerveDriveSubsystem.maxVelocity
+        maxVelocity: LinearVelocity = maxSpeed
     ) = command("driveToPoint", this) {
         println("running driveToPoint")
         val pidController = if (RobotState.isAutonomous()) autoDriveToPointController else teleopDriveToPointController
@@ -831,38 +835,36 @@ abstract class SwerveDriveSubsystem(
         Logger.recordOutput("Drive/AutoPilot/Target", Pose2d())
     }
 
-
     /**
      * Drives the robot to the closest point on a circle but also lets the driver control the robot along it. Uses the [autoDriveToPointController] or [teleopDriveToPointController]
      *
-     * @param centerSupplier A function that returns the center of the circle.
+     * @param center The field-centric center of the circle.
      * @param radius The radius of the circle.
      * @param headingSupplier A function that returns the wanted heading of the robot to align to. The default value doesn't restrict the heading and allows joystick rotation control.
      * @param poseSupplier A function that returns the pose of the robot. The default value is the swerve odometry.
-     * @param maxVelocity The maximum velocity of the robot. The default value is [maxVelocity] from constants.
+     * @param maxVelocity The maximum velocity of the robot. The default value is [maxSpeed] from constants.
      *
      * @see driveToPointCmd
      * @see joystickDriveAlongLineSegment
      */
-//    fun joystickDriveAlongCircle( // TODO Uncomment and fix by transferring code from 2026 branch
-//        centerSupplier: () -> Translation2d,
-//        radius: Distance,
-//        headingSupplier: () -> Rotation2d? = { null },
-//        poseSupplier: () -> Pose2d = { pose },
-//        lineTolerance: Distance = 0.5.inches,
-//        maxVelocity: LinearVelocity = maxSpeed
-//    ): Command {
-//        return joystickDriveAlongLine(
-//            { findClosestPointOnCircle(centerSupplier(), radius, poseSupplier().translation) },
-//            { (poseSupplier().translation.angleTo(centerSupplier()) + 90.0.degrees).asRotation2d },
-//            headingSupplier,
-//            poseSupplier,
-//            lineTolerance,
-//            maxVelocity
-//        ).withName("JoystickDriveAlongCircle")
-//    }
+    fun joystickDriveAlongCircle(
+        center: Translation2d,
+        radius: Distance,
+        headingSupplier: () -> Rotation2d? = { null },
+        poseSupplier: () -> Pose2d = { pose },
+        lineTolerance: Distance = 0.5.inches,
+        maxVelocity: LinearVelocity = maxSpeed
+    ) = command("JoystickDriveAlongCircle", this) {
+        +joystickDriveAlongLine(
+            { findClosestPointOnCircle(center, radius, poseSupplier().translation) },
+            { (poseSupplier().translation.angleTo(center) + 90.0.degrees).asRotation2d },
+            headingSupplier,
+            poseSupplier,
+            lineTolerance,
+            maxVelocity
+        )
+    }
 
-    // TODO Copy over and rewrite linesegment commands from frc2026 branch
     /**
      * Drives the robot to the closest point along a line segment but also lets the driver control the robot along it. Uses the [autoDriveToPointController] or [teleopDriveToPointController]
      *
@@ -870,59 +872,86 @@ abstract class SwerveDriveSubsystem(
      * @param pointTwo The second line endpoint.
      * @param heading The wanted heading of the robot to align to. The default value doesn't restrict the heading and allows joystick rotation control.
      * @param poseSupplier A function that returns the pose of the robot. The default value is the swerve odometry.
-     * @param maxVelocity The maximum velocity of the robot. The default value is [maxVelocity] from constants.
+     * @param maxVelocity The maximum velocity of the robot. The default value is [maxSpeed] from constants.
      *
      * @see driveToPointCmd
      * @see joystickDriveAlongCircle
      */
-//    fun joystickDriveAlongLineSegment(
-//        pointOne: Translation2d,
-//        pointTwo: Translation2d,
-//        heading: Rotation2d? = null,
-//        poseSupplier: () -> Pose2d = { pose },
-//        lineTolerance: Distance = 0.5.inches,
-//        maxVelocity: LinearVelocity = maxSpeed
-//    ): Command = commandUnnamed(this) {
-//        val lineAngle = (pointTwo - pointOne).angle.get()
-//
-//        while (true) {
-//            val currentPose = poseSupplier()
-//            val linePoint = closestPointSupplier()
-//            val translationToPose = linePoint.minus(currentPose.translation)
-//            val distanceToPose = translationToPose.norm.deadband(lineTolerance.asMeters)
-//            val driveToPointPower = min(abs(teleopDriveToPointController.calculate(distanceToPose, 0.0)), maxVelocity.asMetersPerSecond)
-//
-//            val driveToPointVelocity = translationToPose.normalize() * driveToPointPower
-//            val teleopChassisSpeeds = getChassisVelocitiesFromJoystick().apply {
-//                // Limit joystick speeds to be along the line
-//                val modifiedTranslation = translation.rotateBy(-lineAngle)
-//                val lineCentricTranslation = Translation2d(modifiedTranslation.x, 0.0).rotateBy(lineAngle)
-//                vx = lineCentricTranslation.x
-//                vy = lineCentricTranslation.y
-//            }
-//
-//            SimpleLogger.recordOutput("Drive/AlongLine/line", *arrayOf(pointOne, pointTwo))
-//            SimpleLogger.recordOutput("Drive/AlongLine/closestPoint", linePoint.toPose2d())
-//            SimpleLogger.recordOutput("Drive/AlongLine/translation2Pose", translationToPose.toPose2d())
-//
-//
-//            if (heading == null) {
-//                val driveToPointChassisSpeeds = ChassisVelocities(driveToPointVelocity.x, driveToPointVelocity.y, 0.0)
-//                val wantedChassisSpeeds = driveToPointChassisSpeeds + teleopChassisSpeeds
-//                driveVelocity(wantedChassisSpeeds)
-//            } else {
-//                val wantedVelocity = teleopChassisSpeeds.translation + driveToPointVelocity
-//                driveAtAngle(currentHeading, wantedVelocity)
-//            }
-//
-//            yield()
-//        }
-//    }.named("JoystickDriveAlongLine") {
-//        stop()
-//        SimpleLogger.recordOutput("Drive/AlongLine/line", *arrayOf<Translation2d>())
-//        SimpleLogger.recordOutput("Drive/AlongLine/closestPoint", Pose2d())
-//    }
+    fun joystickDriveAlongLineSegment(
+        pointOne: Translation2d,
+        pointTwo: Translation2d,
+        heading: Rotation2d? = null,
+        poseSupplier: () -> Pose2d = { pose },
+        lineTolerance: Distance = 0.5.inches,
+        maxVelocity: LinearVelocity = maxSpeed
+    ) = command("JoystickDriveAlongLineSegment", this) {
+        if ((pointTwo - pointOne).angle.getOrNull() == null) {
+            println("JoystickDriveAlongLineSegment: Invalid line angle. Are the points the same?")
+            stopDrive()
+            return@command
+        }
+        +joystickDriveAlongLine(
+            { findClosestPointOnLine(pointOne, pointTwo, poseSupplier().translation) },
+            { (pointTwo - pointOne).angle.getOrNull()!! },
+            { heading },
+            poseSupplier,
+            lineTolerance,
+            maxVelocity
+        )
+    }
 
+    /**
+     * Drives the robot to the closest point along a line but also lets the driver control the robot along it. Uses the [autoDriveToPointController] or [teleopDriveToPointController]
+     *
+     * @param closestPointSupplier A function that returns the closest point on the line.
+     * @param angleSupplier A function that returns the angle of the line.
+     * @param headingSupplier A function that returns the wanted heading of the robot to align to. The default value doesn't restrict the heading and allows joystick rotation control.
+     * @param poseSupplier A function that returns the pose of the robot. The default value is the swerve odometry.
+     * @param maxVelocity The maximum velocity of the robot. The default value is [maxSpeed] from constants.
+     *
+     * @see driveToPointCmd
+     * @see joystickDriveAlongLineSegment
+     */
+    fun joystickDriveAlongLine(
+        closestPointSupplier: () -> Translation2d,
+        angleSupplier: () -> Rotation2d,
+        headingSupplier: () -> Rotation2d? = { null },
+        poseSupplier: () -> Pose2d = { pose },
+        lineTolerance: Distance = 0.5.inches,
+        maxVelocity: LinearVelocity = this.maxSpeed
+    ) = command("JoystickDriveAlongLine", this) {
+        periodic {
+            val lineAngle = angleSupplier()
+            val currentPose = poseSupplier()
+            val linePoint = closestPointSupplier()
+            val translationToPose = linePoint.minus(currentPose.translation)
+            val distanceToPose = translationToPose.norm.deadband(lineTolerance.asMeters)
+            val driveToPointPower = min(abs(teleopDriveToPointController.calculate(distanceToPose, 0.0)), maxVelocity.asMetersPerSecond)
+
+            val driveToPointVelocity = translationToPose.normalize() * driveToPointPower
+            val teleopChassisSpeeds = getChassisVelocitiesFromJoystick().apply {
+                // Limit joystick speeds to be along the line
+                val modifiedTranslation = translation.rotateBy(-lineAngle)
+                val lineCentricTranslation = Translation2d(modifiedTranslation.x, 0.0).rotateBy(lineAngle)
+                vx = lineCentricTranslation.x
+                vy = lineCentricTranslation.y
+            }
+
+            val currentHeading = headingSupplier()
+            if (currentHeading == null) {
+                val driveToPointChassisSpeeds = ChassisVelocities(driveToPointVelocity.x, driveToPointVelocity.y, 0.0)
+                val wantedChassisSpeeds = driveToPointChassisSpeeds + teleopChassisSpeeds
+                driveVelocity(wantedChassisSpeeds)
+            } else {
+                val wantedVelocity = teleopChassisSpeeds.translation + driveToPointVelocity
+                driveAtAngle(currentHeading, wantedVelocity)
+            }
+        }
+    }.onExit {
+        Logger.recordOutput("Drive/AlongLine/line", *arrayOf<Translation2d>())
+        Logger.recordOutput("Drive/AlongLine/closestPoint", Pose2d())
+        stopDrive()
+    }
 
     /**
      * Drives the robot to the closest point along a line specified by [pointOne] and [pointTwo]
@@ -943,7 +972,7 @@ abstract class SwerveDriveSubsystem(
         heading: Rotation2d,
         poseSupplier: () -> Pose2d = { pose },
         exitSupplier: ((Distance, Angle) -> Boolean)? = null,
-        maxVelocity: LinearVelocity = this@SwerveDriveSubsystem.maxVelocity
+        maxVelocity: LinearVelocity = this.maxSpeed
     ) = command("DriveToLine",this) {
         println("running driveToLine")
         val closestPoseOnLine = findClosestPointOnLine(pointOne, pointTwo, poseSupplier().translation).toPose2d(heading)
