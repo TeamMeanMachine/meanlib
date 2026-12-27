@@ -1163,20 +1163,9 @@ abstract class SwerveDriveSubsystem(
         }, null, this)
     )
 
-    fun sysIDTranslationDynamicCmd(direction: SysIdRoutine.Direction): Command = translationSysIdRoutine.dynamic(direction)
-    fun sysIDTranslationQuasistaticCmd(direction: SysIdRoutine.Direction): Command = translationSysIdRoutine.quasistatic(direction)
-    fun sysIDRotationDynamicCmd(direction: SysIdRoutine.Direction): Command = rotationSysIdRoutine.dynamic(direction)
-    fun sysIDRotationQuasistaticCmd(direction: SysIdRoutine.Direction): Command = rotationSysIdRoutine.quasistatic(direction)
-    fun sysIDSteerDynamicCmd(direction: SysIdRoutine.Direction): Command = steerSysIdRoutine.dynamic(direction)
-    fun sysIDSteerQuasistaticCmd(direction: SysIdRoutine.Direction): Command = steerSysIdRoutine.quasistatic(direction)
-
     fun sysIDTranslationAllCmd(): Command = translationSysIdRoutine.fullRoutineCommand("sysIDTranslationAll")
     fun sysIDRotationAllCmd(): Command = rotationSysIdRoutine.fullRoutineCommand("sysIDRotationAll")
     fun sysIDSteerAllCmd(): Command = steerSysIdRoutine.fullRoutineCommand("sysIDSteerAll")
-
-    fun sysIDTranslationAll(): Command = sysIDTranslationAllCmd()
-    fun sysIDRotationAll(): Command = sysIDRotationAllCmd()
-    fun sysIDSteerAll(): Command = sysIDSteerAllCmd()
 
     // SIM
 //    var mapleSimDrivetrain: MapleSimCTRESwerveDrivetrain? = if (isReal || !useMapleSim) null else MapleSimCTRESwerveDrivetrain(150.0.pounds, 34.25.inches, 34.25.inches, pose, pigeon2.simState, *moduleConstants) TODO MAPLESIM
