@@ -1,33 +1,21 @@
 package org.team2471.frc.lib.localization
 
 import org.littletonrobotics.junction.Logger
-import org.wpilib.math.geometry.Pose2d
-import org.wpilib.math.geometry.Pose3d
-import org.wpilib.math.geometry.Rotation2d
-import org.wpilib.math.geometry.Rotation3d
-import org.wpilib.math.geometry.Transform2d
-import org.wpilib.math.geometry.Transform3d
-import org.wpilib.math.geometry.Translation2d
-import org.wpilib.math.geometry.Translation3d
-import org.wpilib.math.interpolation.TimeInterpolatableBuffer
+import org.photonvision.targeting.PhotonTrackedTarget
+import org.team2471.frc.lib.environment.isSim
+import org.team2471.frc.lib.logging.LoopLogger
+import org.team2471.frc.lib.math.CameraMathUtils
 import org.team2471.frc.lib.vision.PipelineVisionPacket
-import org.wpilib.fields.FieldTag
 import org.team2471.frc.lib.vision.QuixVisionCamera
 import org.team2471.frc.lib.vision.QuixVisionSim
-import org.photonvision.targeting.PhotonTrackedTarget
-import org.team2471.frc.lib.logging.LoopLogger
+import org.wpilib.fields.FieldTag
+import org.wpilib.math.geometry.*
+import org.wpilib.math.interpolation.TimeInterpolatableBuffer
 import org.wpilib.math.kinematics.ChassisVelocities
-import org.team2471.frc.lib.environment.isSim
 import org.wpilib.system.Timer
-import java.util.ArrayList
-import java.util.HashMap
-import java.util.HashSet
-import java.util.NavigableMap
-import java.util.TreeMap
+import java.util.*
 import kotlin.jvm.optionals.getOrNull
-import kotlin.math.abs
-import kotlin.math.hypot
-import kotlin.math.max
+import kotlin.math.*
 
 /**
  *  Class that handles combining vision, Quest, and odometry data into a single pose estimate. Inspired by Team 604's QuixSwerveLocalizer
@@ -45,14 +33,17 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
     private val singleTagTagsToTrack = HashSet<FieldTag>()
 
     private var doSingleTagCalculation = true
+    private var doTrigTagsCalculation = true
 
     // Buffer of poses so we can get the interpolated pose at the time of a vision measurement.
     private val bufferHistorySeconds = 10.0
     /** Buffer of only the swerve odometry pose. */
     val odometryPoseBuffer = TimeInterpolatableBuffer.createBuffer<Pose2d>(bufferHistorySeconds)
-    /** Buffer of swerve odometry, Quest, and single tag pose. */
+    /** Buffer of swerve odometry and single tag pose. */
     val singleTagOdometryBuffer = TimeInterpolatableBuffer.createBuffer<Pose2d>(bufferHistorySeconds)
-    /** Buffer of the swerve odometry, Quest, and vision measurements. */
+    /** Buffer of swerve odometry and multi trig tag pose. */
+    val trigTagsOdometryBuffer = TimeInterpolatableBuffer.createBuffer<Pose2d>(bufferHistorySeconds)
+    /** Buffer of the swerve odometry and ParticleFilter vision measurements. */
     val particleOdometryBuffer = TimeInterpolatableBuffer.createBuffer<Pose2d>(bufferHistorySeconds)
 
     /** Buffer of chassis speeds so we can get the interpolated chassis speed at the time of a vision measurement. */
@@ -80,13 +71,16 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
 
     private var lastOdometryUpdateTime = 0.0
 
-    /** Only Swerve odometry */
+    /** Only Swerve odometry. No adjustments. */
     val odometryPose: Pose2d
         get() = odometryPoseBuffer.internalBuffer.lastEntry()?.value ?: Pose2d()
-    /** Pose that only uses the closest apriltag to correct itself. Used for precision but needs good tag visibility. */
+    /** Pose that only uses the closest Apriltag to correct itself. Used for precision but needs good tag visibility. */
     val singleTagPose: Pose2d
         get() = singleTagOdometryBuffer.internalBuffer.lastEntry()?.value ?: Pose2d()
-    /** Pose from the particle filter, used for full field localization but can be more jittery. */
+    /** Pose that uses a single camera with multiple visible Apriltags to correct itself.*/
+    val trigTagsPose: Pose2d
+        get() = trigTagsOdometryBuffer.internalBuffer.lastEntry()?.value ?: Pose2d()
+    /** Pose from the particle filter, used for full field localization but can be jittery. */
     val pose: Pose2d
         get() = particleOdometryBuffer.internalBuffer.lastEntry()?.value ?: Pose2d()
 
@@ -104,6 +98,7 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
         val currentTime = Timer.getTimestamp()
         odometryPoseBuffer.addSample(currentTime, pose)
         singleTagOdometryBuffer.addSample(currentTime, pose)
+        trigTagsOdometryBuffer.addSample(currentTime, pose)
         particleOdometryBuffer.addSample(currentTime, pose)
         lastOdometryUpdateTime = currentTime
 
@@ -113,6 +108,7 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
     fun resetRotation(rotation: Rotation2d) {
         val storedRawOdomTranslation = odometryPose.translation
         val storedSingleTagTranslation = singleTagPose.translation
+        val storedTrigTagsTranslation = trigTagsPose.translation
         val storedVisionOdometryTranslation = pose.translation
 
         clearAllBuffers()
@@ -120,6 +116,7 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
         val currentTime = Timer.getTimestamp()
         odometryPoseBuffer.addSample(currentTime, Pose2d(storedRawOdomTranslation, rotation))
         singleTagOdometryBuffer.addSample(currentTime, Pose2d(storedSingleTagTranslation, rotation))
+        trigTagsOdometryBuffer.addSample(currentTime, Pose2d(storedTrigTagsTranslation, rotation))
         particleOdometryBuffer.addSample(currentTime, Pose2d(storedVisionOdometryTranslation, rotation))
         lastOdometryUpdateTime = currentTime
 
@@ -129,13 +126,14 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
     private fun clearAllBuffers() {
         odometryPoseBuffer.clear()
         singleTagOdometryBuffer.clear()
+        trigTagsOdometryBuffer.clear()
         particleOdometryBuffer.clear()
         timeToMeasurementMap.clear()
         idToTimeMap.clear()
     }
 
     /**
-     * Uses the latest pose estimate over NetworkTables and replays the latest odometry on top of it.
+     * Uses the latest pose estimate over NetworkTables and replays the latest odometry on top of it. For [particleOdometryBuffer] only
      */
     fun updateWithLatestPoseEstimate() {
         val startTimestamp = Timer.getMonotonicTimestamp()
@@ -193,10 +191,12 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
         // Add odometry pose delta to all buffers that use it
         val currOdomPose = odometryPose.plus(poseDelta)
         val currSingleTagPose = singleTagPose.plus(poseDelta)
+        val currTrigTagsPose = trigTagsPose.plus(poseDelta)
         val currVisionPose = pose.plus(poseDelta)
 
         odometryPoseBuffer.addSample(odometryTimestamp, currOdomPose)
         singleTagOdometryBuffer.addSample(odometryTimestamp, currSingleTagPose)
+        trigTagsOdometryBuffer.addSample(odometryTimestamp, currTrigTagsPose)
         particleOdometryBuffer.addSample(odometryTimestamp, currVisionPose)
 
         lastOdometryUpdateTime = odometryTimestamp
@@ -279,6 +279,9 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
         LoopLogger.record("pubImmutableEntries()")
         if (doSingleTagCalculation) {
             computeSingleTagPose()
+        }
+        if (doTrigTagsCalculation) {
+            computeTrigTagsPose()
         }
         LoopLogger.record("PoseLocalizer.update()")
     }
@@ -402,6 +405,153 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
         LoopLogger.record("computeSingleTagPose()")
     }
 
+    // Compute field pose using least squares ray intersection from multiple tags. Code from Team 704.
+    private fun computeTrigTagsPose() {
+        // Get latest measurement from the camera with the most targets from the allowed set.
+        var latestTimestamp = 0.0
+        var cam: QuixVisionCamera? = null
+        var validTargets: ArrayList<PhotonTrackedTarget>? = null
+
+        val activeTags = singleTagTagsToTrack.map { it.id }
+
+        for (camera in cameras) {
+            val measurement = camera.latestMeasurement
+            if (!measurement.hasTargets) {
+                continue
+            }
+
+            // Collect all targets from allowed set
+            val cameraTargets = ArrayList<PhotonTrackedTarget>()
+            if (measurement.targets != null) {
+                for (target in measurement.targets) {
+                    if (activeTags.contains(target.getFiducialId())) {
+                        cameraTargets.add(target)
+                    }
+                }
+            }
+
+            // Use this camera if it has enough valid targets
+            val numTargets = cameraTargets.size.toDouble()
+            if (numTargets >= 2) {
+                if (validTargets == null || numTargets > validTargets.size || (numTargets == validTargets.size.toDouble() && measurement.captureTimestamp > latestTimestamp)) {
+                    latestTimestamp = measurement.captureTimestamp
+                    cam = camera
+                    validTargets = cameraTargets
+                }
+            }
+        }
+
+        // Need at least 2 tags for triangulation
+        if (validTargets == null) {
+            return
+        }
+
+        if (cam == null) {
+            Logger.recordOutput("Localizer/DetectedTrigTags", *arrayOf<Translation2d>())
+            return
+        }
+
+        // Get interpolated pose and rotation at measurement time
+        val interpolatedPose: Pose2d = odometryPoseBuffer.getSample(latestTimestamp).get()
+        val interpolatedRotation = interpolatedPose.rotation
+        val robotToCam: Transform3d = cam.transform
+        val robotToFieldRotation = Rotation3d(0.0, 0.0, interpolatedRotation.radians)
+
+        // Collect tag positions and ray angles
+        val tagPositions = ArrayList<Translation2d>()
+        val rayAngles = ArrayList<Double?>()
+
+        for (target in validTargets) {
+            // Get tag position (tag ID is 1-indexed, array is 0-indexed)
+            val tagPos: Translation2d = allTargets[target.fiducialId - 1].pose.toPose2d().translation
+
+            // Convert yaw/pitch to 3D direction vector in camera frame
+            val dirCam = CameraMathUtils.pinholeBE2Cart(Math.toRadians(target.getYaw()), Math.toRadians(target.getPitch()))
+
+            // Transform: camera frame → robot frame → field frame
+            val dirRobot: Translation3d = Translation3d(dirCam.get(0, 0), dirCam.get(1, 0), dirCam.get(2, 0)).rotateBy(robotToCam.getRotation())
+            val dirField = dirRobot.rotateBy(robotToFieldRotation)
+
+            // Project to 2D and compute ray angle
+            val alpha = atan2(dirField.y, dirField.x)
+
+            tagPositions.add(tagPos)
+            rayAngles.add(alpha)
+        }
+
+        // Least squares ray intersection: find C that minimizes sum of squared distances to all rays
+        // For each ray i: normal n_i = (-sin(alpha_i), cos(alpha_i))
+        // Solve: A * C = b, where A = sum(n_i * n_i^T), b = sum(n_i * (p_i dot n_i))
+        var a00 = 0.0
+        var a01 = 0.0
+        var a11 = 0.0 // A matrix (symmetric)
+        var b0 = 0.0
+        var b1 = 0.0 // b vector
+
+        for (i in tagPositions.indices) {
+            val p = tagPositions.get(i)
+            val alpha: Double = rayAngles.get(i)!!
+
+            // Normal to ray (perpendicular direction)
+            val nx = -sin(alpha)
+            val ny = cos(alpha)
+
+            // p dot n
+            val pDotN = p.getX() * nx + p.getY() * ny
+
+            // Accumulate A = sum(n * n^T)
+            a00 += nx * nx
+            a01 += nx * ny
+            a11 += ny * ny
+
+            // Accumulate b = sum(n * (p dot n))
+            b0 += nx * pDotN
+            b1 += ny * pDotN
+        }
+
+        // Solve 2x2 system: C = A^(-1) * b
+        val det = a00 * a11 - a01 * a01
+
+        // Guard against degenerate case (all rays nearly parallel)
+        if (abs(det) < 1e-6) {
+            return
+        }
+
+        // Camera position in field frame
+        val cameraFieldPosition = Translation2d((a11 * b0 - a01 * b1) / det, (a00 * b1 - a01 * b0) / det)
+
+        // Transform camera position to robot pose
+        val cameraPose: Pose3d = Pose3d.ZERO.transformBy(robotToCam)
+        var robotPose = Pose2d(cameraFieldPosition, interpolatedRotation.plus(cameraPose.toPose2d().rotation)).transformBy(Transform2d(cameraPose.toPose2d(), Pose2d.ZERO))
+        // Use gyro angle for robot rotation
+        robotPose = Pose2d(robotPose.translation, interpolatedRotation)
+
+        Logger.recordOutput("Swerve/TrigPoseRaw", robotPose)
+        Logger.recordOutput("Swerve/TrigPoseTagCount", validTargets.size)
+
+        // Calibration
+//        val rawCameraPose = Pose3d(robotPose).transformBy(robotToCam);
+//        Logger.recordOutput("Swerve/RawCameraPose", rawCameraPose);
+//        val blueCalibrationPose = Pose3d(1.547, 4.0, 0.0, Rotation3d.ZERO)
+//        val calculatedRobotToCameraT = rawCameraPose.minus(blueCalibrationPose)
+//        val calculatedRobotToCameraRotation = calculatedRobotToCameraT.rotation
+//        println("" +
+//                "${calculatedRobotToCameraRotation.measureX.asDegrees}, " +
+//                "${calculatedRobotToCameraRotation.measureY.asDegrees}, " +
+//                "${calculatedRobotToCameraRotation.measureZ.asDegrees}"
+//        )
+
+        // Replay odometry on top of latest estimate
+        val odometryAtEstimateTime = trigTagsOdometryBuffer.getSample(latestTimestamp).getOrNull()
+        if (odometryAtEstimateTime == null) {
+            println("trig tags odometryAtEstimateTime is null")
+            Logger.recordOutput("Localizer/DetectedTrigTags", *arrayOf<Translation2d>())
+            return
+        }
+        val odometryPoseOffset = robotPose.minus(odometryAtEstimateTime)
+        trigTagsOdometryBuffer.internalBuffer.offsetFutureSamplesBy(odometryPoseOffset, latestTimestamp)
+    }
+
     fun determineClosestTagID(robotPose: Pose2d): Int {
         // Define tag indices
         val targetedTags = singleTagTagsToTrack
@@ -454,6 +604,13 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
     }
     fun enableSingleTagCalculation() {
         doSingleTagCalculation = true
+    }
+
+    fun disableTrigTagsCalculation() {
+        doTrigTagsCalculation = false
+    }
+    fun enableTrigTagsCalculation() {
+        doTrigTagsCalculation = true
     }
 
     fun setSingleTagTagsToTrack(vararg tags: FieldTag) {
