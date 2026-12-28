@@ -53,7 +53,7 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
     /** Buffer of swerve odometry, Quest, and single tag pose. */
     val singleTagOdometryBuffer = TimeInterpolatableBuffer.createBuffer<Pose2d>(bufferHistorySeconds)
     /** Buffer of the swerve odometry, Quest, and vision measurements. */
-    val visionOdometryBuffer = TimeInterpolatableBuffer.createBuffer<Pose2d>(bufferHistorySeconds)
+    val particleOdometryBuffer = TimeInterpolatableBuffer.createBuffer<Pose2d>(bufferHistorySeconds)
 
     /** Buffer of chassis speeds so we can get the interpolated chassis speed at the time of a vision measurement. */
     private val chassisSpeedsBuffer = TimeInterpolatableBuffer.createBuffer<ChassisVelocities>(bufferHistorySeconds)
@@ -88,7 +88,7 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
         get() = singleTagOdometryBuffer.internalBuffer.lastEntry()?.value ?: Pose2d()
     /** Pose from the particle filter, used for full field localization but can be more jittery. */
     val pose: Pose2d
-        get() = visionOdometryBuffer.internalBuffer.lastEntry()?.value ?: Pose2d()
+        get() = particleOdometryBuffer.internalBuffer.lastEntry()?.value ?: Pose2d()
 
     /** Lastest estimate from the particle filter, before latency compensation. */
     val rawPose: Pose2d
@@ -104,7 +104,7 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
         val currentTime = Timer.getTimestamp()
         odometryPoseBuffer.addSample(currentTime, pose)
         singleTagOdometryBuffer.addSample(currentTime, pose)
-        visionOdometryBuffer.addSample(currentTime, pose)
+        particleOdometryBuffer.addSample(currentTime, pose)
         lastOdometryUpdateTime = currentTime
 
         timeToMeasurementMap[currentTime] = Measurement(pose) // Using odometry pose for the particle filter odometry reference
@@ -120,7 +120,7 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
         val currentTime = Timer.getTimestamp()
         odometryPoseBuffer.addSample(currentTime, Pose2d(storedRawOdomTranslation, rotation))
         singleTagOdometryBuffer.addSample(currentTime, Pose2d(storedSingleTagTranslation, rotation))
-        visionOdometryBuffer.addSample(currentTime, Pose2d(storedVisionOdometryTranslation, rotation))
+        particleOdometryBuffer.addSample(currentTime, Pose2d(storedVisionOdometryTranslation, rotation))
         lastOdometryUpdateTime = currentTime
 
         timeToMeasurementMap[currentTime] = Measurement(Pose2d(storedRawOdomTranslation, rotation)) // Using odometry pose for the particle filter odometry reference
@@ -129,7 +129,7 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
     private fun clearAllBuffers() {
         odometryPoseBuffer.clear()
         singleTagOdometryBuffer.clear()
-        visionOdometryBuffer.clear()
+        particleOdometryBuffer.clear()
         timeToMeasurementMap.clear()
         idToTimeMap.clear()
     }
@@ -159,17 +159,17 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
         val preCorrectionPose = this.pose
 
         val visionEstimateTime: Double = idToTimeMap[estimate.id]!!
-        if (visionOdometryBuffer.internalBuffer.firstKey() > visionEstimateTime) {
+        if (particleOdometryBuffer.internalBuffer.firstKey() > visionEstimateTime) {
 //            println("vision measurement is too far in the past")
             return
         }
-        val odometryAtEstimateTime = visionOdometryBuffer.getSample(visionEstimateTime).getOrNull()
+        val odometryAtEstimateTime = particleOdometryBuffer.getSample(visionEstimateTime).getOrNull()
         if (odometryAtEstimateTime == null) {
             println("odometryAtEstimateTime is null")
             return
         }
         val odometryPoseOffset = estimate.pose.minus(odometryAtEstimateTime)
-        visionOdometryBuffer.internalBuffer.offsetFutureSamplesBy(odometryPoseOffset, visionEstimateTime)
+        particleOdometryBuffer.internalBuffer.offsetFutureSamplesBy(odometryPoseOffset, visionEstimateTime)
 
         Logger.recordOutput("Localizer/UpdateWithLatestPoseEstimate seconds", (Timer.getMonotonicTimestamp() - startTimestamp))
 
@@ -197,7 +197,7 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
 
         odometryPoseBuffer.addSample(odometryTimestamp, currOdomPose)
         singleTagOdometryBuffer.addSample(odometryTimestamp, currSingleTagPose)
-        visionOdometryBuffer.addSample(odometryTimestamp, currVisionPose)
+        particleOdometryBuffer.addSample(odometryTimestamp, currVisionPose)
 
         lastOdometryUpdateTime = odometryTimestamp
 
