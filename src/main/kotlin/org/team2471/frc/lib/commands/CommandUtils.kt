@@ -134,4 +134,14 @@ fun Command.replaceOnExit(newOnExit: () -> Unit): Command = this.unnamedCommand(
  */
 fun Command.priority(newPriority: Int): Command = this.unnamedCommand().withPriority(newPriority).named(name())
 
+/**
+ * Starts and runs the command while the condition is true. Doesn't start and ends the command if the condition is false or command naturally completes.
+ *
+ * @param condition the condition to check before running and continuing to run the command.
+ * @return the modified command.
+ */
+fun Command.onlyWhile(condition: () -> Boolean): Command =
+    commandUnnamed(*this.requirements().toTypedArray())
+    { if (condition()) this@onlyWhile.run(this) }.until { !condition() }.named("${this.name()} onlyWhile")
+
 
