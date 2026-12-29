@@ -166,8 +166,7 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
             println("odometryAtEstimateTime is null")
             return
         }
-        val odometryPoseOffset = estimate.pose.minus(odometryAtEstimateTime)
-        particleOdometryBuffer.internalBuffer.offsetFutureSamplesBy(odometryPoseOffset, visionEstimateTime)
+        particleOdometryBuffer.internalBuffer.correctFutureSamples(odometryAtEstimateTime, estimate.pose, visionEstimateTime)
 
         Logger.recordOutput("Localizer/UpdateWithLatestPoseEstimate seconds", (Timer.getMonotonicTimestamp() - startTimestamp))
 
@@ -397,9 +396,8 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
             Logger.recordOutput("Localizer/DetectedSingleTag", *arrayOf<Translation2d>())
             return
         }
-        val odometryPoseOffset = robotPose.minus(odometryAtEstimateTime)
         // Update single tag buffer
-        singleTagOdometryBuffer.internalBuffer.offsetFutureSamplesBy(odometryPoseOffset, latestTimestamp)
+        singleTagOdometryBuffer.internalBuffer.correctFutureSamples(odometryAtEstimateTime, robotPose, latestTimestamp)
 
         Logger.recordOutput("Localizer/DetectedSingleTag", *arrayOf(tagPose2d.translation))
         LoopLogger.record("computeSingleTagPose()")
@@ -548,8 +546,7 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
             Logger.recordOutput("Localizer/DetectedTrigTags", *arrayOf<Translation2d>())
             return
         }
-        val odometryPoseOffset = robotPose.minus(odometryAtEstimateTime)
-        trigTagsOdometryBuffer.internalBuffer.offsetFutureSamplesBy(odometryPoseOffset, latestTimestamp)
+        trigTagsOdometryBuffer.internalBuffer.correctFutureSamples(odometryAtEstimateTime, robotPose, latestTimestamp)
     }
 
     fun determineClosestTagID(robotPose: Pose2d): Int {
@@ -621,16 +618,20 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
     data class OdometryMeasurement(val robotPose: Pose2d, val dataTimestamp: Double)
 
     /**
-     *  Applies a transform to all pose samples with a timestamp >= [timestamp].
+     *  Corrects the pose at [timestamp] and replays all later motion on top of the correction.
      *
-     *  @param offset The offset to apply. In meters
-     *  @param timestamp The oldest timestamp to start applying the offset at. In seconds.
+     *  Each sample at or after [timestamp] keeps its movement relative to [reference], but that movement
+     *  now starts from [corrected]. This stays accurate when the correction changes the heading.
+     *
+     *  @param reference The buffer's current, usually interpolated, pose at [timestamp].
+     *  @param corrected The pose the robot should have had at [timestamp].
+     *  @param timestamp The time of the measurement. In seconds.
      *
      *  @see NavigableMap.tailMap
      */
-    fun NavigableMap<Double, Pose2d>.offsetFutureSamplesBy(offset: Transform2d, timestamp: Double) {
-        // Exit early if the offset is zero
-        if (offset.translation.x == 0.0 && offset.translation.y == 0.0 && offset.rotation.radians == 0.0) return
-        this.tailMap(timestamp, true).replaceAll { _, pose -> pose.plus(offset) }
+    fun NavigableMap<Double, Pose2d>.correctFutureSamples(reference: Pose2d, corrected: Pose2d, timestamp: Double) {
+        if (reference == corrected) return
+        this[timestamp] = reference
+        tailMap(timestamp, true).replaceAll { _, pose -> corrected.plus(pose.minus(reference)) }
     }
 }

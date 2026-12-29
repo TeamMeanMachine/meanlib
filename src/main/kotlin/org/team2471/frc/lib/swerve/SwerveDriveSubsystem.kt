@@ -1217,6 +1217,7 @@ abstract class SwerveDriveSubsystem(
     override fun simulationPeriodic() {
         LoopLogger.record("Drive Sim periodic")
         updateSimState(LOOP_PERIOD, 12.0)
+        updateSavedState()
 //            if (mapleSimDrivetrain != null) { TODO MAPLESIM (whole if statement)
 //                QuixVisionSim.updatePose(mapleSimDrivetrain!!.actualPoseInSimulationWorld)
 //                Logger.recordOutput("Drive/MapleSim/ActualPose", mapleSimDrivetrain!!.actualPoseInSimulationWorld)
