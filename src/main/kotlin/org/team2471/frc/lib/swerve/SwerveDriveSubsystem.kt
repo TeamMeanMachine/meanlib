@@ -666,7 +666,7 @@ abstract class SwerveDriveSubsystem(
      * @param trajectory Choreo path of the initial sample
      * @param resetOdometry whether to reset position to the sample's pose. Default: true
      */
-    fun applyInitialChoreoSample(trajectory: Trajectory<SwerveSample>?, resetOdometry: Boolean = true) {
+    fun setInitialChoreoSample(trajectory: Trajectory<SwerveSample>?, resetOdometry: Boolean = true) {
         val sample = trajectory?.getInitialSample(flipChoreoPaths)?.getOrNull()
         if (sample == null) {
             println("Initial Choreo sample from: ${trajectory?.name()} is Null")
