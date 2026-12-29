@@ -281,25 +281,25 @@ abstract class SwerveDriveSubsystem(
 
     @get:AutoLogOutput(key = "Drive/Gyro/Yaw")
     val rawGyroYaw: Angle
-        get() = BaseStatusSignal.getLatencyCompensatedValueAsDouble(gyro.yaw, gyro.angularVelocityZWorld).degrees.wrap()
+        get() = BaseStatusSignal.getLatencyCompensatedValueAsDouble(gyro.yaw, gyro.angularVelocityZProj).degrees.wrap()
 
     @get:AutoLogOutput(key = "Drive/Gyro/Pitch")
     val rawGyroPitch: Angle
-        get() = BaseStatusSignal.getLatencyCompensatedValueAsDouble(gyro.pitch, gyro.angularVelocityXWorld).degrees.wrap()
+        get() = BaseStatusSignal.getLatencyCompensatedValueAsDouble(gyro.pitch, gyro.angularVelocityXProj).degrees.wrap()
 
     @get:AutoLogOutput(key = "Drive/Gyro/Roll")
     val rawGyroRoll: Angle
-        get() = BaseStatusSignal.getLatencyCompensatedValueAsDouble(gyro.roll, gyro.angularVelocityYWorld).degrees.wrap()
+        get() = BaseStatusSignal.getLatencyCompensatedValueAsDouble(gyro.roll, gyro.angularVelocityYProj).degrees.wrap()
 
     @get:AutoLogOutput(key = "Drive/Gyro/YawRate")
     val gyroYawRate: AngularVelocity
-        get() = gyro.angularVelocityZWorld.valueAsDouble.degreesPerSecond
+        get() = gyro.angularVelocityZProj.valueAsDouble.degreesPerSecond
     @get:AutoLogOutput(key = "Drive/Gyro/PitchRate")
     val gyroPitchRate: AngularVelocity
-        get() = gyro.angularVelocityXWorld.valueAsDouble.degreesPerSecond
+        get() = gyro.angularVelocityXProj.valueAsDouble.degreesPerSecond
     @get:AutoLogOutput(key = "Drive/Gyro/RollRate")
     val gyroRollRate: AngularVelocity
-        get() = gyro.angularVelocityYWorld.valueAsDouble.degreesPerSecond
+        get() = gyro.angularVelocityYProj.valueAsDouble.degreesPerSecond
 
     @get:AutoLogOutput(key = "Drive/Gyro/AccelerationX")
     val gyroAccelerationX: LinearAcceleration
