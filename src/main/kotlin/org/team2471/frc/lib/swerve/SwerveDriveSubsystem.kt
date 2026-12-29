@@ -658,6 +658,32 @@ abstract class SwerveDriveSubsystem(
         )
     }
 
+    /**
+     * Preloads the drivetrain with the initial sample of a Choreo [trajectory]. Resets odometry depending on the value of [resetOdometry] (default: true)
+     *
+     * Typically, called before auto is enabled so the path-following setpoint is already in place when the robot enables, reducing delay between first enable and path following commands.
+     *
+     * @param trajectory Choreo path of the initial sample
+     * @param resetOdometry whether to reset position to the sample's pose. Default: true
+     */
+    fun applyInitialChoreoSample(trajectory: Trajectory<SwerveSample>?, resetOdometry: Boolean = true) {
+        val sample = trajectory?.getInitialSample(flipChoreoPaths)?.getOrNull()
+        if (sample == null) {
+            println("Initial Choreo sample from: ${trajectory?.name()} is Null")
+            DriverStationErrors.reportWarning("Initial Choreo sample from: ${trajectory?.name()} is Null", true)
+            return
+        }
+
+        if (resetOdometry) pose = sample.pose
+        setControl(
+            pathFollowingDriveRequest
+                .withVelocity(sample.chassisSpeeds)
+                .withWheelForceFeedforwardsX(sample.moduleForcesX())
+                .withWheelForceFeedforwardsY(sample.moduleForcesY())
+                .withCenterOfRotation(centerOfRotation)
+        )
+    }
+
     // COMMANDS
 
     /**
@@ -1139,8 +1165,8 @@ abstract class SwerveDriveSubsystem(
             7.0.volts,
             2.0.seconds
         ) { state: SysIdRoutineLog.State ->
-            SignalLogger.writeString("SysIdTranslation_State", state.toString())
-            Logger.recordOutput("SysIdTranslation_State", state.toString())
+            SignalLogger.writeString("SysID/Translation/SysIdTranslation_State", state.toString())
+            Logger.recordOutput("SysID/Translation/SysIdTranslation_State", state.toString())
         },
         SysIdRoutine.SysIdMechanism({ output: Voltage ->
             modules.forEachIndexed { i, module ->

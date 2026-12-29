@@ -14,7 +14,7 @@ import org.wpilib.opmode.OpMode
  *
  * Schedules [autoCommand] when enabled and runs it until it's disabled or finished.
  */
-class AutoOpMode(name: String, autoCommand: Command, warmupFunction: () -> Unit, private val disabledPeriodicFunction: () -> Unit): OpMode {
+class AutoOpMode(name: String, autoCommand: Command, warmupFunction: () -> Unit, private val disabledPeriodicFunction: (() -> Unit)?): OpMode {
 
     init {
         println("$name auto selected")
@@ -27,6 +27,6 @@ class AutoOpMode(name: String, autoCommand: Command, warmupFunction: () -> Unit,
     }
 
     override fun disabledPeriodic() {
-        disabledPeriodicFunction()
+        disabledPeriodicFunction?.invoke()
     }
 }

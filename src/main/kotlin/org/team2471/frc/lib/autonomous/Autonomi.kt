@@ -29,9 +29,6 @@ abstract class Autonomi {
     /** List of all the test routines */
     abstract val tests: List<TestRoutine>
 
-    /** Set the drive pose to the starting pose of the selected auto. Abstract so it can change per robot */
-    abstract val drivePoseSetter: (Pose2d) -> Unit
-
     /** Runs when the selected auto changes. Used for warming up a path following command or any other pre-auto tasks. */
     abstract val warmupFunction: () -> Unit
 
@@ -88,7 +85,7 @@ abstract class Autonomi {
 
     // OpMode Creation
 
-    /** Converts an [AutoRoutine] to a [AutoOpModeSupplier]. Uses the [drivePoseSetter] and [warmupFunction] from Autonomi to set up the [org.team2471.frc.lib.autonomous.auto.AutoOpMode]. */
+    /** Converts an [AutoRoutine] to a [AutoOpModeSupplier]. Uses the [warmupFunction] from Autonomi to set up the [org.team2471.frc.lib.autonomous.auto.AutoOpMode]. */
     fun createOpModeSupplier(autoRoutine: AutoRoutine): AutoOpModeSupplier =
         AutoOpModeSupplier(
             autoRoutine.name
@@ -97,7 +94,7 @@ abstract class Autonomi {
                 autoRoutine.name,
                 autoRoutine.command,
                 { this.readAutoPaths(); this.warmupFunction() },
-                { autoRoutine.startingPositionSupplier?.invoke()?.let { drivePoseSetter(it) }; autoRoutine.disabledPeriodicFunction?.invoke() }
+                autoRoutine.disabledPeriodicFunction
             )
         }
 
