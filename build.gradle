@@ -3,7 +3,7 @@ import groovy.json.JsonSlurper
 plugins {
     id "java"
     id "idea"
-    id "org.wpilib.GradleRIO" version "2027.1-1.0-beta"
+    id "org.wpilib.GradleRIO" version "2027.1-1.1-beta"
     id "org.jetbrains.kotlin.jvm" version "2.4.21"
     id "org.jetbrains.kotlin.kapt" version "2.4.21"
     id "dev.detekt" version "2.0.0-alpha.3"
@@ -84,68 +84,4 @@ tasks.withType(JavaExec).configureEach {
 
 tasks.withType(JavaCompile).configureEach {
     options.compilerArgs += "-XDstringConcat=inline"
-}
-
-// Workaround for IntelliJ IDEA-395710:
-// https://youtrack.jetbrains.com/issue/IDEA-395710
-// GradleRIO's JavaCompile classpath filtering causes IntelliJ to incorrectly import modular dependencies with Runtime scope,
-// resulting in unresolved references in the editor. This defers the filtering until compilation.
-
-// To check if the issue has been fixed, comment out all the lines below and reload gradle.
-// If Intellij syntax highlighting in project files is correct, it got fixed.
-
-sourceSets.configureEach { sourceSet ->
-    tasks.named(sourceSet.compileJavaTaskName, JavaCompile).configure { compileTask ->
-
-        def kotlinCompileTask = tasks.named(sourceSet.getCompileTaskName("kotlin"))
-        def kotlinOutput = files(kotlinCompileTask.get().destinationDirectory)
-        compileTask.dependsOn(kotlinCompileTask)
-
-        // Preserve the complete compile classpath and Kotlin output for IntelliJ's Gradle import.
-        def dependencyClasspath = sourceSet.compileClasspath
-        def fullClasspath = dependencyClasspath + kotlinOutput
-        compileTask.classpath = fullClasspath
-
-        // Remove GradleRIO's module argument provider.
-        // We will supply the same arguments at task execution instead.
-        def wpiProviders = compileTask.options.compilerArgumentProviders.findAll {
-            it.class.name.startsWith(
-                    "org.wpilib.gradlerio.wpi.WPIModulesPlugin"
-            )
-        }
-
-        compileTask.options.compilerArgumentProviders.removeAll(wpiProviders)
-
-        if (!wpiProviders.isEmpty()) {
-            compileTask.doFirst {
-                def modular = dependencyClasspath.filter {
-                    org.wpilib.gradlerio.wpi.WPIModulesPlugin.isModuleLike(it, project)
-                }
-
-                def nonmodular = dependencyClasspath.filter {
-                    !org.wpilib.gradlerio.wpi.WPIModulesPlugin.isModuleLike(it, project)
-                } + kotlinOutput
-
-                // Keep modular dependencies off the ordinary classpath.
-                compileTask.classpath = nonmodular
-
-                if (!modular.isEmpty()) {
-                    def paths = modular.files.collect { it.toPath() } as java.nio.file.Path[]
-
-                    def moduleNames = java.lang.module.ModuleFinder
-                            .of(paths)
-                            .findAll()
-                            .collect { it.descriptor().name() }
-                            .join(",")
-
-                    compileTask.options.compilerArgs.addAll([
-                            "--module-path",
-                            modular.asPath,
-                            "--add-modules",
-                            moduleNames
-                    ])
-                }
-            }
-        }
-    }
 }
