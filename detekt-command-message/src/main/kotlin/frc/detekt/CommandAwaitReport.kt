@@ -15,12 +15,12 @@ class CommandAwaitReport : ConsoleReport {
 
         return commandIssues.joinToString(separator = "\n\n") { issue ->
             """
-            |file://${issue.location.path}:${issue.location.source}
+            |//${issue.location.path}:${issue.location.source}
             |This command is created but will never run.
             |
             |To run a sequential command, it must be put inside an await(...):
             |
-            |    await(yourCommand())
+            |    await(yourCommand())  or  +yourCommand()
             |    """.trimMargin()
         }
     }
