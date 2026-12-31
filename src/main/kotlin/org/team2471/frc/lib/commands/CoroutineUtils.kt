@@ -26,7 +26,7 @@ class PeriodicScope {
  * Note that if [PeriodicScope.stop] is called, the body will continue to run to the end of the loop. If your
  * intention is to exit the code early, insert a return after calling [PeriodicScope.stop].
  */
-inline fun Coroutine.periodic( // TODO: Make return a command to be chained by .onExit
+inline fun Coroutine.periodic(
     loopCount: Int = -1,
     crossinline body: PeriodicScope.(Int) -> Unit
 ) {
@@ -86,7 +86,7 @@ private fun Coroutine.parallel(vararg commands: Command) = awaitAll(*commands)!!
  */
 @IgnorableReturnValue
 fun Coroutine.parallel(vararg blocks: Coroutine.() -> Unit) =
-    parallel(*blocks.mapIndexed { index, coroutine -> command("unnamedParallel$index") { coroutine() }}.toTypedArray()) // TODO: Make sure detekt message still works
+    parallel(*blocks.mapIndexed { index, coroutine -> command("unnamedParallel$index") { coroutine() }}.toTypedArray())
 
 
 /**

@@ -24,87 +24,87 @@ class CommandRazerWolverineController(port: Int): CommandXboxController(port) {
     /**
      * Gets the Top Left Small Button on the Razer Wolverine controller.
      *
-     * (Same as [leftStickButton] since the controller bindings should be configured to activate that)
+     * (Same as [leftStickButton] from custom controller bindings. Check Razer Synapse software to verify button bindings)
      */
-    val clawGripLeftButton: Boolean get() = leftStickButton
+    val leftClawGripButton: Boolean get() = leftStickButton
 
     /**
      * Gets the Top Right Small Button on the Razer Wolverine controller.
      *
-     * (Same as [rightStickButton] since the controller bindings should be configured to activate that)
+     * (Same as [rightStickButton] from custom controller bindings. Check Razer Synapse software to verify button bindings)
      */
-    val clawGripRightButton: Boolean get() = rightStickButton
+    val rightClawGripButton: Boolean get() = rightStickButton
 
     /**
      * Gets the Backside Upper Right Paddle on the Razer Wolverine controller.
      *
-     * (Same as `dpad == POVDirection.RIGHT` since the controller bindings should be configured to activate that)
+     * (Same as `dpad == POVDirection.RIGHT` from custom controller bindings. Check Razer Synapse software to verify button bindings)
      */
-    val upperRightPaddle: Boolean get() = dpad == POVDirection.RIGHT
+    val upperRightPaddleButton: Boolean get() = dpad == POVDirection.RIGHT
 
     /**
      * Gets the Backside Upper Left Paddle on the Razer Wolverine controller.
      *
-     * (Same as `dpad == POVDirection.UP` since the controller bindings should be configured to activate that)
+     * (Same as `dpad == POVDirection.UP` from custom controller bindings. Check Razer Synapse software to verify button bindings)
      */
-    val upperLeftPaddle: Boolean get() = dpad == POVDirection.UP
+    val upperLeftPaddleButton: Boolean get() = dpad == POVDirection.UP
 
     /**
      * Gets the Backside Lower Right Paddle on the Razer Wolverine controller.
      *
-     * (Same as `dpad == POVDirection.DOWN` since the controller bindings should be configured to activate that)
+     * (Same as `dpad == POVDirection.DOWN` from custom controller bindings. Check Razer Synapse software to verify button bindings)
      */
-    val lowerRightPaddle: Boolean get() = dpad == POVDirection.DOWN
+    val lowerRightPaddleButton: Boolean get() = dpad == POVDirection.DOWN
 
     /**
      * Gets the Backside Lower Left Paddle on the Razer Wolverine controller.
      *
-     * (Same as `dpad == POVDirection.LEFT` since the controller bindings should be configured to activate that)
+     * (Same as `dpad == POVDirection.LEFT` from custom controller bindings. Check Razer Synapse software to verify button bindings)
      */
-    val lowerLeftPaddle: Boolean get() = dpad == POVDirection.LEFT
+    val lowerLeftPaddleButton: Boolean get() = dpad == POVDirection.LEFT
 
     // TRIGGERS
 
     /**
-     * Constructs a Trigger instance around the Top Left Small Button's digital signal on the Razer Wolverine controller.
+     * Constructs a Trigger instance around the [leftClawGripButton] digital signal on the Razer Wolverine controller.
      *
-     * (Same as [leftStick] since the controller bindings should be configured to activate that)
+     * (Same as [leftStick] from custom controller bindings. Check Razer Synapse software to verify button bindings)
      */
-    fun clawGripLeftButton(): Trigger = leftStick()
+    fun leftClawGrip(): Trigger = leftStick()
 
     /**
-     * Constructs a Trigger instance around the Top Right Small Button's digital signal on the Razer Wolverine controller.
+     * Constructs a Trigger instance around the [rightClawGripButton] digital signal on the Razer Wolverine controller.
      *
-     * (Same as [rightStick] since the controller bindings should be configured to activate that)
+     * (Same as [rightStick] from custom controller bindings. Check Razer Synapse software to verify button bindings)
      */
-    fun clawGripRightButton(): Trigger = rightStick()
+    fun rightClawGrip(): Trigger = rightStick()
 
 
     /**
-     * Constructs a Trigger instance around the Backside Upper Left Paddle's digital signal on the Razer Wolverine controller.
+     * Constructs a Trigger instance around the [upperLeftPaddleButton] digital signal on the Razer Wolverine controller.
      *
-     * (Same as [dpadUp] since the controller bindings should be configured to activate that)
+     * (Same as [dpadUp] from custom controller bindings. Check Razer Synapse software to verify button bindings)
      */
     fun upperLeftPaddle(): Trigger = dpadUp()
 
     /**
-     * Constructs a Trigger instance around the Backside Upper Right Paddle's digital signal on the Razer Wolverine controller.
+     * Constructs a Trigger instance around the [upperRightPaddleButton] digital signal on the Razer Wolverine controller.
      *
-     * (Same as [dpadRight] since the controller bindings should be configured to activate that)
+     * (Same as [dpadRight] from custom controller bindings. Check Razer Synapse software to verify button bindings)
      */
     fun upperRightPaddle(): Trigger = dpadRight()
 
     /**
-     * Constructs a Trigger instance around the Backside Lower Left Paddle's digital signal on the Razer Wolverine controller.
+     * Constructs a Trigger instance around the [lowerLeftPaddleButton] digital signal on the Razer Wolverine controller.
      *
-     * (Same as [dpadLeft] since the controller bindings should be configured to activate that)
+     * (Same as [dpadLeft] from custom controller bindings. Check Razer Synapse software to verify button bindings)
      */
     fun lowerLeftPaddle(): Trigger = dpadLeft()
 
     /**
-     * Constructs a Trigger instance around the Backside Lower Right Paddle's digital signal on the Razer Wolverine controller.
+     * Constructs a Trigger instance around the [lowerRightPaddleButton] digital signal on the Razer Wolverine controller.
      *
-     * (Same as [dpadDown] since the controller bindings should be configured to activate that)
+     * (Same as [dpadDown] from custom controller bindings. Check Razer Synapse software to verify button bindings)
      */
     fun lowerRightPaddle(): Trigger = dpadDown()
 }

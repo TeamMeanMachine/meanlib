@@ -1,5 +1,6 @@
 package org.team2471.frc.lib.control
 
+import org.wpilib.command3.Trigger
 import org.wpilib.command3.button.CommandXboxController
 import org.wpilib.driverstation.GenericHID
 import org.wpilib.driverstation.POVDirection
@@ -22,9 +23,16 @@ inline val CommandXboxController.menuButton: Boolean get() = this.controller.men
 inline val CommandXboxController.xboxButton: Boolean get() = this.controller.xboxButton
 
 /** Value of the [viewButton] button (overlapping squares), this is just a syntax rename for what we are used to. Old Xbox controllers called this the 'start' button */
-inline val CommandXboxController.startButton: Boolean get() = this.viewButton // TODO: CREATE Tiggger alternativees
+inline val CommandXboxController.startButton: Boolean get() = this.viewButton
+
+/** Value of the [viewButton] button (overlapping squares), this is just a syntax rename for what we are used to. Old Xbox controllers called this the 'start' button */
+fun CommandXboxController.start(): Trigger = this.view()
+
 /** Value of the [menuButton] button (3 lines), this is just a syntax rename for what we are used to. Old Xbox controllers called this the 'back' button */
 inline val CommandXboxController.backButton: Boolean get() = this.menuButton
+
+/** Value of the [menuButton] button (3 lines), this is just a syntax rename for what we are used to. Old Xbox controllers called this the 'back' button */
+fun CommandXboxController.back(): Trigger = this.menu()
 
 inline val CommandXboxController.rightStickButton: Boolean get() = this.controller.rightStickButton
 inline val CommandXboxController.leftStickButton: Boolean get() = this.controller.leftStickButton
