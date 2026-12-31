@@ -26,7 +26,7 @@ class LimelightCamera(
     override val transform: Transform3d,
     override val cameraMatrix: Optional<Matrix<N3, N3>>,
     override val distCoeffs: Optional<Matrix<N8, N1>>
-): QuixVisionCamera {
+): QuixVisionCamera { // TODO: Use 2027 API but still support sim. And verify working with PF
     private val pipelineConfigs = arrayOf(PipelineConfig())
     override val cameraSim: PhotonCameraSim =
         PhotonCameraSim(PhotonCamera(cameraName), pipelineConfigs[0].simCameraProp)
