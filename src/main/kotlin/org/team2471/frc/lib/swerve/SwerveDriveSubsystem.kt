@@ -536,7 +536,7 @@ abstract class SwerveDriveSubsystem(
      * Sets the [heading] to be 180 or 0 degrees depending on the current alliance.
      */
     fun zeroGyro() {
-        val wantedAngle = (if (isRedAlliance) 180.0.degrees else 0.0.degrees).asRotation2d
+        val wantedAngle = (if (isRedAlliance) 0.0.degrees else 180.0.degrees).asRotation2d
         println("zero gyro isRedAlliance  $isRedAlliance zeroing to ${wantedAngle.degrees} degrees")
         heading = wantedAngle
         println("heading: $heading")
