@@ -75,7 +75,7 @@ inline fun Coroutine.periodicTimeout(
  * @see Coroutine.awaitAll
  */
 @IgnorableReturnValue
-fun Coroutine.parallel(vararg commands: Command) = awaitAll(*commands)!!
+private fun Coroutine.parallel(vararg commands: Command) = awaitAll(*commands)!!
 
 /**
  * Awaits completion of all given commands and runs all of them in parallel. If any command is not currently scheduled or running, it will be scheduled.
@@ -86,7 +86,7 @@ fun Coroutine.parallel(vararg commands: Command) = awaitAll(*commands)!!
  */
 @IgnorableReturnValue
 fun Coroutine.parallel(vararg blocks: Coroutine.() -> Unit) =
-    parallel(*blocks.mapIndexed { index, coroutine -> command("unnamedParallel$index") { coroutine() }}.toTypedArray())
+    parallel(*blocks.mapIndexed { index, coroutine -> command("unnamedParallel$index") { coroutine() }}.toTypedArray()) // TODO: Make sure detekt message still works
 
 
 /**

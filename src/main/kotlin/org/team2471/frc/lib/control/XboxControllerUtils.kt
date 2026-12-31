@@ -22,7 +22,7 @@ inline val CommandXboxController.menuButton: Boolean get() = this.controller.men
 inline val CommandXboxController.xboxButton: Boolean get() = this.controller.xboxButton
 
 /** Value of the [viewButton] button (overlapping squares), this is just a syntax rename for what we are used to. Old Xbox controllers called this the 'start' button */
-inline val CommandXboxController.startButton: Boolean get() = this.viewButton
+inline val CommandXboxController.startButton: Boolean get() = this.viewButton // TODO: CREATE Tiggger alternativees
 /** Value of the [menuButton] button (3 lines), this is just a syntax rename for what we are used to. Old Xbox controllers called this the 'back' button */
 inline val CommandXboxController.backButton: Boolean get() = this.menuButton
 
@@ -50,6 +50,6 @@ inline val CommandXboxController.isConnected: Boolean get() = this.controller.is
  * **RIGHT_TRIGGER_RUMBLE**
  *
  */
-fun CommandXboxController.rumble(value: Double, vararg rumbleType: GenericHID.RumbleType = arrayOf(GenericHID.RumbleType.RIGHT_RUMBLE, GenericHID.RumbleType.LEFT_RUMBLE)) {
+fun CommandXboxController.setRumble(value: Double, vararg rumbleType: GenericHID.RumbleType = arrayOf(GenericHID.RumbleType.RIGHT_RUMBLE, GenericHID.RumbleType.LEFT_RUMBLE)) {
     rumbleType.forEach { this.controller.hid.setRumble(it, value) }
 }
