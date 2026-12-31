@@ -18,7 +18,7 @@ import org.wpilib.driverstation.POVDirection
  *
  * (dpad cardinal directions rotated 45° counterclockwise)
  */
-class CommandRazerWolverineController(port: Int): CommandXboxController(port) {
+class RazerWolverineController(port: Int): CommandXboxController(port) {
 
     // BUTTON GETTERS
     /**
