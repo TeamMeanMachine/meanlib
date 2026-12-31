@@ -26,7 +26,7 @@ class PeriodicScope {
  * Note that if [PeriodicScope.stop] is called, the body will continue to run to the end of the loop. If your
  * intention is to exit the code early, insert a return after calling [PeriodicScope.stop].
  */
-inline fun Coroutine.periodic(
+inline fun Coroutine.periodic( // TODO: Make return a command to be chained by .onExit
     loopCount: Int = -1,
     crossinline body: PeriodicScope.(Int) -> Unit
 ) {
@@ -78,7 +78,7 @@ inline fun Coroutine.periodicTimeout(
 private fun Coroutine.parallel(vararg commands: Command) = awaitAll(*commands)!!
 
 /**
- * Awaits completion of all given commands and runs all of them in parallel. If any command is not currently scheduled or running, it will be scheduled.
+ * Awaits completion of all given Coroutine action and runs all of them in parallel. If any command is not currently scheduled or running, it will be scheduled.
  *
  * Same as [Coroutine.awaitAll]
  *
@@ -87,6 +87,17 @@ private fun Coroutine.parallel(vararg commands: Command) = awaitAll(*commands)!!
 @IgnorableReturnValue
 fun Coroutine.parallel(vararg blocks: Coroutine.() -> Unit) =
     parallel(*blocks.mapIndexed { index, coroutine -> command("unnamedParallel$index") { coroutine() }}.toTypedArray()) // TODO: Make sure detekt message still works
+
+
+/**
+ * Awaits completion of any given Coroutine action and runs all of them in parallel. After **any** Coroutine action [blocks] completes, the rest will be canceled.
+ *
+ * Same as [Coroutine.awaitAny]
+ *
+ * @see Coroutine.awaitAny
+ */
+@IgnorableReturnValue
+fun Coroutine.parallelAny(vararg blocks: Coroutine.() -> Unit) = awaitAny(*blocks.mapIndexed { index, coroutine -> command("unnamedParallelAny$index") { coroutine() }}.toTypedArray())!!
 
 
 /**
