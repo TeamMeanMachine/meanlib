@@ -1,12 +1,13 @@
 package org.team2471.frc.lib.localization
 
 import org.team2471.frc.lib.vision.QuixVisionCamera
-import org.wpilib.fields.FieldTag
+import org.wpilib.fields.Field
 import org.wpilib.math.geometry.Pose2d
 import org.wpilib.networktables.DoubleArrayPublisher
 import org.wpilib.networktables.NetworkTable
 import org.wpilib.networktables.NetworkTableEvent
 import org.wpilib.networktables.NetworkTableInstance
+import org.wpilib.networktables.ProtobufPublisher
 import org.wpilib.networktables.PubSubOption
 import org.wpilib.networktables.StructArrayPublisher
 import org.wpilib.util.struct.StructBuffer
@@ -25,8 +26,8 @@ class NTManager {
     // Combined Robot to DS odometry and vision measurements
     private val measurementsPub: DoubleArrayPublisher
 
-    // Robot to DS targets
-    private val targetPub: StructArrayPublisher<FieldTag?>
+    // Robot to DS field (dimensions, image metadata, and AprilTag targets)
+    private val fieldPub: ProtobufPublisher<Field>
 
     // Robot to Camera transforms and intrinsics
     private val cameraInfosPublisher: StructArrayPublisher<CameraInfo?>
@@ -52,7 +53,7 @@ class NTManager {
      *
      *
      *  * Measurements publisher for double array topic "measurements"
-     *  * Targets publisher for struct array topic "targets" with FieldTag structure
+     *  * Field publisher for protobuf topic "field" with Field message
      *  * Cameras publisher for struct array topic "cameras" with CameraInfo structure
      *
      *
@@ -68,7 +69,7 @@ class NTManager {
         val inst = NetworkTableInstance.getDefault()
         localizerTable = inst.getTable("localizer")
         measurementsPub = localizerTable.getDoubleArrayTopic("measurements").publish(PubSubOption.SEND_ALL)
-        targetPub = localizerTable.getStructArrayTopic<FieldTag?>("targets", FieldTag.struct)
+        fieldPub = localizerTable.getProtobufTopic("field", Field.proto)
             .publish(PubSubOption.SEND_ALL)
         cameraInfosPublisher = localizerTable.getStructArrayTopic<CameraInfo?>("cameras", CameraInfo.struct)
             .publish(PubSubOption.SEND_ALL)
@@ -94,12 +95,12 @@ class NTManager {
     }
 
     /**
-     * Publishes an array of AprilTag targets to the network table.
+     * Publishes the field metadata and AprilTag layout to the network table.
      *
-     * @param targets An array of FieldTag objects representing the targets to be published.
+     * @param field The Field object to be published.
      */
-    fun publishTargets(targets: Array<FieldTag>) {
-        targetPub.set(targets)
+    fun publishField(field: Field) {
+        fieldPub.set(field)
     }
 
     var camerasPublished = false

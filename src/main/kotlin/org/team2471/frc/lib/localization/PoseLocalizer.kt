@@ -8,6 +8,7 @@ import org.team2471.frc.lib.math.CameraMathUtils
 import org.team2471.frc.lib.vision.PipelineVisionPacket
 import org.team2471.frc.lib.vision.QuixVisionCamera
 import org.team2471.frc.lib.vision.QuixVisionSim
+import org.wpilib.fields.Field
 import org.wpilib.fields.FieldTag
 import org.wpilib.math.geometry.*
 import org.wpilib.math.interpolation.TimeInterpolatableBuffer
@@ -26,7 +27,8 @@ import kotlin.math.*
  *
  *  Particle filter and single tag measurements are used as absolute pose sources. They offset the estimated pose by the camera estimate
  */
-class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisionCamera>) {
+class PoseLocalizer(val field: Field, val cameras: List<QuixVisionCamera>) {
+    val allTargets: Array<FieldTag> = field.getTags().toTypedArray()
     private val networkTable = NTManager()
 
     private val tagsToTrack = HashSet<Int>()
@@ -572,13 +574,13 @@ class PoseLocalizer(val allTargets: Array<FieldTag>, val cameras: List<QuixVisio
     }
 
     init {
-        println("Created PoseLocalizer with ${allTargets.size} targets and ${cameras.size} cameras")
+        println("Created PoseLocalizer with field '${field.name}' (${allTargets.size} targets) and ${cameras.size} cameras")
 
         if (isSim) {
             QuixVisionSim.setTargets(allTargets)
         }
 
-        networkTable.publishTargets(allTargets)
+        networkTable.publishField(field)
 
         trackAllTags()
         setSingleTagTagsToTrack(*allTargets)
